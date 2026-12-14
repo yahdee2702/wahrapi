@@ -1,0 +1,20 @@
+services:
+  app:
+    build:
+      context: .
+      target: prod
+    # Semua variabel di .env.docker diteruskan ke Laravel (MAIL_*, dll.)
+    env_file: .env.docker
+    environment:
+      APP_ENV: production
+      APP_DEBUG: "false"
+      APP_URL: ${APP_URL:-http://${APP_DOMAIN}}
+      LOG_CHANNEL: stderr
+    volumes:
+      - app_storage:/var/www/html/storage
+    ports:
+      # Hanya untuk Nginx di server ini
+      - "127.0.0.1:${PROD_APP_PORT:-8000}:8080"
+
+volumes:
+  app_storage:
