@@ -1,3 +1,29 @@
+# WAhRapi
+
+Website yang melacak chat dan file dari akun WhatsApp yang dihubungkan pengguna, memakai WAHA (WhatsApp HTTP API, tidak resmi). Tujuannya agar file dan info penting dari banyak grup kuliah tidak tenggelam. Proyek tugas akhir dua mata kuliah (Pengembangan Aplikasi Website dan Perancangan Interaksi). Bahasa UI: Indonesia.
+
+@docs/produk.md
+@docs/desain.md
+@docs/arsitektur.md
+
+## Stack
+Laravel 13, PHP 8.3, Blade + Livewire, TailwindCSS, MariaDB 11.8, WAHA. Semua berjalan di Docker. Storage memakai disk lokal Laravel (tanpa S3/MinIO).
+
+## Perintah
+- `./docker.sh dev:setup` build dan jalankan container (kode di-mount, tanpa build ulang saat kode berubah)
+- `./docker.sh dev:migrate [fresh]`, `./docker.sh dev:seed [NamaSeeder]`, `./docker.sh dev:delete`
+- `./docker.sh prod:setup`, `prod:migrate`, `prod:seed`
+- Artisan dan Composer dijalankan di container `app` sebagai user `www-data`, mis. `docker exec -it -u www-data laravelapp-dev-app-1 php artisan ...`
+
+## Aturan kerja
+- Dashboard **hanya baca**: tidak ada fitur mengirim pesan ke WhatsApp (risiko nomor diblokir).
+- Setiap query data harus dibatasi ke pengguna yang login. Pengguna tidak boleh melihat data pengguna lain.
+- Hanya chat yang dipilih pengguna yang disimpan.
+- Pakai token dan komponen dari `docs/desain.md`. Jangan menulis warna, ukuran, atau radius sembarang.
+- Teks UI dalam bahasa Indonesia, nama kode (tabel, kelas, variabel) dalam bahasa Inggris.
+- Tulis test untuk logika webhook dan pencarian. Sebelum `php artisan test`, pastikan `phpunit.xml` memakai `force="true"` pada `DB_CONNECTION`, `DB_DATABASE`, dan `DB_URL` agar test tidak menghapus database dev.
+- Jangan commit `.env.docker` atau rahasia apa pun.
+
 <laravel-boost-guidelines>
 === foundation rules ===
 
@@ -146,33 +172,3 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
-
-<main-app-guidelines>
-
-# WAhRapi
-
-Website yang melacak chat dan file dari akun WhatsApp yang dihubungkan pengguna, memakai WAHA (WhatsApp HTTP API, tidak resmi). Tujuannya agar file dan info penting dari banyak grup kuliah tidak tenggelam. Proyek tugas akhir dua mata kuliah (Pengembangan Aplikasi Website dan Perancangan Interaksi). Bahasa UI: Indonesia.
-
-@docs/produk.md
-@docs/desain.md
-@docs/arsitektur.md
-
-## Stack
-Laravel 13, PHP 8.3, Blade + Livewire, TailwindCSS, MariaDB 11.8, WAHA. Semua berjalan di Docker. Storage memakai disk lokal Laravel (tanpa S3/MinIO).
-
-## Perintah
-- `./docker.sh dev:setup` build dan jalankan container (kode di-mount, tanpa build ulang saat kode berubah)
-- `./docker.sh dev:migrate [fresh]`, `./docker.sh dev:seed [NamaSeeder]`, `./docker.sh dev:delete`
-- `./docker.sh prod:setup`, `prod:migrate`, `prod:seed`
-- Artisan dan Composer dijalankan di container `app` sebagai user `www-data`, mis. `docker exec -it -u www-data laravelapp-dev-app-1 php artisan ...`
-
-## Aturan kerja
-- Dashboard **hanya baca**: tidak ada fitur mengirim pesan ke WhatsApp (risiko nomor diblokir).
-- Setiap query data harus dibatasi ke pengguna yang login. Pengguna tidak boleh melihat data pengguna lain.
-- Hanya chat yang dipilih pengguna yang disimpan.
-- Pakai token dan komponen dari `docs/desain.md`. Jangan menulis warna, ukuran, atau radius sembarang.
-- Teks UI dalam bahasa Indonesia, nama kode (tabel, kelas, variabel) dalam bahasa Inggris.
-- Tulis test untuk logika webhook dan pencarian. Sebelum `php artisan test`, pastikan `phpunit.xml` memakai `force="true"` pada `DB_CONNECTION`, `DB_DATABASE`, dan `DB_URL` agar test tidak menghapus database dev.
-- Jangan commit `.env.docker` atau rahasia apa pun.
-
-</main-app-guidelines>

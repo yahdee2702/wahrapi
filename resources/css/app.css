@@ -4,6 +4,70 @@
 @source '../../storage/framework/views/*.php';
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
+    --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Token warna dari docs/desain.md */
+    --color-bg-canvas: #141518;
+    --color-bg-surface: #1d1f23;
+    --color-bg-raised: #272a30;
+    --color-bg-hover: #32353d;
+
+    --color-border-default: #32353d;
+    --color-border-strong: #6b707b;
+
+    --color-text-primary: #ffffff;
+    --color-text-secondary: #c9ccd3;
+    --color-text-muted: #9297a2;
+    --color-text-disabled: #6b707b;
+    --color-text-link: #9b9bff;
+    --color-text-on-accent: #ffffff;
+    --color-text-on-warning: #141518;
+
+    --color-accent-default: #2b2bf5;
+    --color-accent-hover: #5c5cff;
+    --color-accent-pressed: #1f1fd6;
+    --color-accent-subtle: #1b1d4d;
+
+    --color-focus-ring: #9b9bff;
+
+    --color-status-danger: #fa3440;
+    --color-status-success: #34c759;
+    --color-status-warning: #f0c228;
+
+    /* Radius: tombol, input, chip = md; kartu dan tabel = lg; badge, avatar = full */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+
+    /* Tipografi: Display 32/40, H1 24/32, H2 20/28, H3 16/24 */
+    --text-display: 32px;
+    --text-display--line-height: 40px;
+    --text-display--font-weight: 700;
+    --text-h1: 24px;
+    --text-h1--line-height: 32px;
+    --text-h1--font-weight: 700;
+    --text-h2: 20px;
+    --text-h2--line-height: 28px;
+    --text-h2--font-weight: 600;
+    --text-h3: 16px;
+    --text-h3--line-height: 24px;
+    --text-h3--font-weight: 600;
+
+    /* Label 13/16 Medium, Caption 12/16 Regular */
+    --text-label: 13px;
+    --text-label--line-height: 16px;
+    --text-label--font-weight: 500;
+    --text-caption: 12px;
+    --text-caption--line-height: 16px;
+
+    /* Body 14/20 Regular */
+    --text-body: 14px;
+    --text-body--line-height: 20px;
+}
+
+@layer base {
+    body {
+        @apply bg-bg-canvas font-sans text-body text-text-secondary antialiased;
+    }
 }
