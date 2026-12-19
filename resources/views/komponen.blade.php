@@ -10,7 +10,7 @@
 
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
                 <x-demo-section title="Sidebar navigasi" description="Nav item default, hover, dan aktif.">
-                    <div class="flex gap-4">
+                    <div class="flex flex-col gap-4">
                         <x-sidebar active="chat" class="w-56" />
                         <x-sidebar active="connection" class="w-56" />
                     </div>
@@ -26,6 +26,15 @@
                     <div class="flex flex-wrap items-center gap-3">
                         <x-button size="small" variant="primary" icon="plus">Small</x-button>
                         <x-button disabled variant="primary">Disabled</x-button>
+                    </div>
+                </x-demo-section>
+
+                <x-demo-section title="Tombol Ikon" description="Primary, Secondary, Ghost, Danger.">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <x-icon-button variant="primary" icon="more"/>
+                        <x-icon-button variant="secondary" icon="more"/>
+                        <x-icon-button variant="ghost" icon="more"/>
+                        <x-icon-button variant="danger" icon="more"/>
                     </div>
                 </x-demo-section>
 

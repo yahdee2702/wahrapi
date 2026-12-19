@@ -68,6 +68,6 @@
 
 @layer base {
     body {
-        @apply bg-bg-canvas font-sans text-body text-text-secondary antialiased;
+        @apply bg-bg-canvas font-sans text-body text-text-primary antialiased;
     }
 }
