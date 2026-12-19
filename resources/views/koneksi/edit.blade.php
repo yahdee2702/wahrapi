@@ -5,8 +5,8 @@
         <main class="flex-1 overflow-y-auto p-8">
             <div class="w-full flex justify-between">
                 <div>
-                    <h1 class="text-h1">Koneksi WhatsApp</h1>
-                    <p class="text-body mt-2">Kelola akun WhatsApp yang terhubung dengan WAhRapi.</p>
+                    <h1 class="text-h1 text-text-primary">Edit koneksi akun</h1>
+                    <p class="text-body mt-1 text-text-muted">Ubah nama akun dan pilih kontak atau grup yang dilacak.</p>
                 </div>
 
                 <x-button icon="plus">Tambahkan Akun</x-button>
