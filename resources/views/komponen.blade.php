@@ -5,7 +5,8 @@
         <main class="flex-1 overflow-y-auto p-8">
             <div class="mb-8">
                 <h1 class="text-h1 font-bold text-text-primary">Komponen Dasar</h1>
-                <p class="mt-1 text-body text-text-muted">Slice UI dari Figma — token warna, tipografi DM Sans, spacing, dan radius sesuai docs/desain.md.</p>
+                <p class="mt-1 text-body text-text-muted">Slice UI dari Figma — token warna, tipografi DM Sans, spacing,
+                    dan radius sesuai docs/desain.md.</p>
             </div>
 
             <div class="grid grid-cols-1 gap-6 lg:grid-cols-2 xl:grid-cols-3">
@@ -31,14 +32,15 @@
 
                 <x-demo-section title="Tombol Ikon" description="Primary, Secondary, Ghost, Danger.">
                     <div class="flex flex-wrap items-center gap-3">
-                        <x-icon-button variant="primary" icon="more"/>
-                        <x-icon-button variant="secondary" icon="more"/>
-                        <x-icon-button variant="ghost" icon="more"/>
-                        <x-icon-button variant="danger" icon="more"/>
+                        <x-icon-button variant="primary" icon="more" />
+                        <x-icon-button variant="secondary" icon="more" />
+                        <x-icon-button variant="ghost" icon="more" />
+                        <x-icon-button variant="danger" icon="more" />
                     </div>
                 </x-demo-section>
 
-                <x-demo-section title="Input teks" description="Default, Filled, Error, Disabled; label dan teks bantuan.">
+                <x-demo-section title="Input teks"
+                    description="Default, Filled, Error, Disabled; label dan teks bantuan.">
                     <x-input label="Nama akun" value="Akun Pribadi" />
                     <x-input label="Nama kontak" placeholder="Ketik nama…" />
                     <x-input label="Nama grup" error="Nama wajib diisi" />
@@ -46,7 +48,7 @@
                 </x-demo-section>
 
                 <x-demo-section title="Select" description="Default dan Disabled.">
-                    <x-select label="Urutkan" :options="['terbaru' => 'Terbaru', 'terlama' => 'Terlama', 'ukuran' => 'Ukuran']" />
+                    <x-select label="Urutkan" default="terbaru" :options="['terbaru' => 'Terbaru', 'terlama' => 'Terlama', 'ukuran' => 'Ukuran']" />
                     <x-select label="Pilihan nonaktif" disabled :options="['a' => 'Opsi A', 'b' => 'Opsi B']" />
                 </x-demo-section>
 
@@ -116,7 +118,8 @@
                     <x-modal id="hapus-akun-modal" title="Hapus akun WhatsApp?">
                         Akun ini tidak akan dilacak lagi. Pesan dan file yang sudah tersimpan tetap ada.
                         <x-slot:actions>
-                            <x-button variant="secondary" @click="$dispatch('close-modal', 'hapus-akun-modal')">Batal</x-button>
+                            <x-button variant="secondary"
+                                @click="$dispatch('close-modal', 'hapus-akun-modal')">Batal</x-button>
                             <x-button variant="danger">Hapus</x-button>
                         </x-slot:actions>
                     </x-modal>
@@ -129,7 +132,31 @@
                         <x-toast tone="danger" message="Gagal menyimpan file" />
                     </div>
                 </x-demo-section>
+
+                <x-demo-section title="Stat Card"
+                    description="Variant danger, warning, success, dan accent dengan progress bar.">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <x-stat-card title="Gambar" count="24 file" used="1,2 GB" total="5 GB" :percent="24"
+                            variant="danger" icon="image" />
+
+                        <x-stat-card title="Dokumen" count="24 file" used="1,2 GB" total="5 GB" :percent="24"
+                            variant="warning" icon="file"/>
+
+                        <x-stat-card title="Link" count="24 file" used="1,2 GB" total="5 GB" :percent="24"
+                            variant="success" icon="message"/>
+
+                        <x-stat-card title="Lainnya" count="24 file" used="1,2 GB" total="5 GB" :percent="24"
+                            variant="accent" icon="folder" />
+                    </div>
+                </x-demo-section>
+
+                <x-demo-section title="File Card" description="Card preview untuk item file.">
+                    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                        <x-file-card name="Materi_P5.pdf" />
+                        <x-file-card name="Dokumentasi_Desain_Final.pdf" />
+                    </div>
+                </x-demo-section>
             </div>
         </main>
     </div>
-</x-layouts.components>
+    </x-layouts.components>
