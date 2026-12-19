@@ -6,7 +6,7 @@ use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 
-class WAHAClient
+class WahaClient
 {
     protected string $baseUrl;
     protected ?string $apiKey;

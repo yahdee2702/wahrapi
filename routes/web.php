@@ -1,15 +1,14 @@
 <?php
 
-use App\Http\Controllers\WAConnectionController;
+use App\Http\Controllers\WhatsappConnectionController;
 use App\Http\Controllers\WahaWebhookController;
-use App\Http\Middleware\VerifyWahaWebhookSecret;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect('/komponen');
 });
 
-Route::controller(WAConnectionController::class)
+Route::controller(WhatsappConnectionController::class)
     ->prefix('/koneksi')
     ->name('koneksi.')
     ->middleware(['auth'])

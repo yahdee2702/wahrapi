@@ -3,19 +3,19 @@
 namespace App\Http\Controllers;
 
 use App\Models\WhatsappSession;
-use App\Services\WAHAClient;
+use App\Services\WahaClient;
 use Date;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-class WAConnectionController extends Controller
+class WhatsappConnectionController extends Controller
 {
-    private WAHAClient $wahaClient;
+    private WahaClient $wahaClient;
 
     public function __construct()
     {
-        $this->wahaClient = new WAHAClient();
+        $this->wahaClient = new WahaClient();
     }
 
     public function index()

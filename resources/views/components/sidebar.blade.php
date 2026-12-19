@@ -1,12 +1,11 @@
-@props([
-    'active' => 'chat',
-    'navItems' => [
-        'chat' => ['label' => 'Chat', 'icon' => 'message'],
-        'file' => ['label' => 'File', 'icon' => 'file'],
-        'task' => ['label' => 'Tugas', 'icon' => 'tasks'],
-        'connection' => ['label' => 'Koneksi', 'icon' => 'bell'],
-    ],
-])
+@php
+    $navItems =  [
+        ['label' => 'Chat', 'icon' => 'message', 'route' => '/', 'active' => request()->routeIs("dashboard.*")],
+        ['label' => 'File', 'icon' => 'file', 'route' => '/file', 'active' => request()->routeIs("file.*")],
+        ['label' => 'Tugas', 'icon' => 'tasks', 'route' => '/tugas', 'active' => request()->routeIs("tugas.*")],
+        ['label' => 'Koneksi', 'icon' => 'bell', 'route' => route('koneksi.index'), 'active' => request()->routeIs('koneksi.*')],
+    ];
+@endphp
 
 <aside {{ $attributes->merge(['class' => 'flex w-64 shrink-0 flex-col gap-8 border-r border-border-default bg-bg-surface p-6']) }}>
     <a href="/" class="flex items-center gap-3">
@@ -16,11 +15,11 @@
         <span class="text-h1 font-bold text-text-primary">WAhRapi</span>
     </a>
     <nav class="flex flex-col gap-1" aria-label="Navigasi utama">
-        @foreach ($navItems as $key => $item)
-            <a href="#" @class([
+        @foreach ($navItems as $item)
+            <a href="{{ $item['route'] }}" @class([
                 'flex h-9 items-center gap-3 rounded-md px-3 text-body font-medium transition-colors',
-                'bg-bg-hover text-text-primary' => $active === $key,
-                'text-text-secondary hover:bg-bg-hover hover:text-text-primary' => $active !== $key,
+                'bg-bg-hover text-text-primary' => $item['active'],
+                'text-text-secondary hover:bg-bg-hover hover:text-text-primary' => !$item['active'],
             ])>
                 <x-dynamic-component :component="'icons.'.$item['icon']" class="size-4" />
                 {{ $item['label'] }}
