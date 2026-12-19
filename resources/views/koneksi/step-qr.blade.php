@@ -15,7 +15,7 @@
             loading: false,
             error: null,
             sessionName: @js($session->session_name ?? ''),
-            qrUrl: @js(route('koneksi.qrcode')),
+            qrUrl: @js(route('koneksi.qrcode', ['session' => $session->session_name])),
 
             init() {
                 this.loadQr();

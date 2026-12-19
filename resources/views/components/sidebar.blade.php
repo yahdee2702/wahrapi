@@ -3,7 +3,7 @@
         ['label' => 'Chat', 'icon' => 'message', 'route' => '/', 'active' => request()->routeIs("dashboard.*")],
         ['label' => 'File', 'icon' => 'file', 'route' => '/file', 'active' => request()->routeIs("file.*")],
         ['label' => 'Tugas', 'icon' => 'tasks', 'route' => '/tugas', 'active' => request()->routeIs("tugas.*")],
-        ['label' => 'Koneksi', 'icon' => 'bell', 'route' => route('koneksi.index'), 'active' => request()->routeIs('koneksi.*')],
+        ['label' => 'Koneksi', 'icon' => 'smartphone', 'route' => route('koneksi.index'), 'active' => request()->routeIs('koneksi.*')],
     ];
 @endphp
 

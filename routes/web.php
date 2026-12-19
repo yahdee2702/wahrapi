@@ -19,7 +19,8 @@ Route::controller(WhatsappConnectionController::class)
         Route::get('/step-2', 'indexStep2')->name('step2');
         Route::get('/step-3', 'indexStep3')->name('step3');
 
-        Route::get('/qrcode', 'generateQRCode')->name('qrcode');
+        Route::get('/qrcode/{session:session_name}', 'generateQRCode')->name('qrcode');
+        Route::get('/chats/{session:session_name}', 'fetchChats')->name('chats');
     });
 
 Route::get('/komponen', function () {

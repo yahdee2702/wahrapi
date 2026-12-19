@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'whatsapp_session_id', 'course_id', 'whatsapp_id', 'name', 'type', 'is_tracked'])]
+#[Fillable(['user_id', 'whatsapp_session_id', 'whatsapp_id', 'name', 'type', 'priority', 'is_tracked'])]
 class Chat extends Model
 {
     use HasFactory;
