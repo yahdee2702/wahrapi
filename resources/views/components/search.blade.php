@@ -19,7 +19,7 @@
         {{ $attributes->except(['class', 'placeholder'])->merge([
             'placeholder' => $placeholder,
             'class' => 'h-10 w-full rounded-md border border-border-default
-                        bg-bg-surface pl-9 pr-10 text-body text-text-primary
+                        bg-bg-raised pl-9 pr-10 text-body text-text-primary
                         placeholder:text-text-muted focus:outline-none
                         focus:ring-2 focus:ring-focus-ring
                         [&::-webkit-search-cancel-button]:hidden',

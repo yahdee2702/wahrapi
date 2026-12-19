@@ -12,7 +12,7 @@
         </label>
     @endif
     <input {{ $attributes->merge([
-        'class' => 'h-10 w-full rounded-md border bg-bg-surface px-3 text-body text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring disabled:opacity-50 '.($error ? 'border-status-danger' : 'border-border-default'),
+        'class' => 'h-10 w-full rounded-md border bg-bg-raised px-3 text-body text-text-primary placeholder:text-text-muted focus:outline-none focus:ring-2 focus:ring-focus-ring disabled:opacity-50 '.($error ? 'border-status-danger' : 'border-border-default'),
     ]) }}>
     @if ($error)
         <p class="text-caption text-status-danger">{{ $error }}</p>

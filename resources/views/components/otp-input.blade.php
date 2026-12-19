@@ -27,7 +27,7 @@
                 autocomplete="{{ $i === 1 ? 'one-time-code' : 'off' }}"
                 aria-label="Digit OTP {{ $i }}"
                 data-otp-input
-                class="size-12 rounded-md border bg-bg-surface text-center text-h2 font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ring-focus-ring {{ $error ? 'border-status-danger' : 'border-border-default' }}"
+                class="size-12 rounded-md border bg-bg-raised text-center text-h2 font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ring-focus-ring {{ $error ? 'border-status-danger' : 'border-border-default' }}"
             >
         @endfor
     </div>
