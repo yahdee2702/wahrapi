@@ -3,6 +3,11 @@ services:
     build:
       context: .
       target: prod
+      args:
+        VITE_REVERB_APP_KEY: ${REVERB_APP_KEY}
+        VITE_REVERB_HOST: ${APP_DOMAIN}
+        VITE_REVERB_PORT: ${REVERB_PUBLIC_PORT:-443}
+        VITE_REVERB_SCHEME: ${REVERB_PUBLIC_SCHEME:-https}
     # Semua variabel di .env.docker diteruskan ke Laravel (MAIL_*, dll.)
     env_file: .env.docker
     environment:
@@ -15,6 +20,8 @@ services:
     ports:
       # Hanya untuk Nginx di server ini
       - "127.0.0.1:${PROD_APP_PORT:-8000}:8080"
+      # WebSocket Reverb (di-reverse-proxy oleh Nginx lewat path /app)
+      - "127.0.0.1:${REVERB_FORWARD_PORT:-8081}:8081"
 
 volumes:
   app_storage:

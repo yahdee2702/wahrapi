@@ -59,6 +59,9 @@ init_env() {
     fill_if_empty DB_ROOT_PASSWORD "$(openssl rand -hex 16)"
     fill_if_empty WAHA_API_KEY "$(openssl rand -hex 24)"
     fill_if_empty WAHA_DASHBOARD_PASSWORD "$(openssl rand -hex 12)"
+    fill_if_empty REVERB_APP_KEY "$(openssl rand -hex 16)"
+    fill_if_empty REVERB_APP_SECRET "$(openssl rand -hex 20)"
+    fill_if_empty REVERB_APP_ID "${RANDOM}${RANDOM}"
 }
 
 preflight() {
@@ -153,13 +156,15 @@ dev_delete() {
 # Buat konfigurasi reverse proxy untuk Nginx yang terpasang di server
 nginx_config() {
     [[ -f $ENV_FILE ]] || die "$ENV_FILE belum ada; jalankan ./docker.sh prod:setup"
-    local domain port out
+    local domain port reverb_port out
     domain=$(get_env APP_DOMAIN)
     port=$(get_env PROD_APP_PORT)
+    reverb_port=$(get_env REVERB_FORWARD_PORT)
     [[ $domain =~ ^[A-Za-z0-9.-]+$ && $domain != localhost ]] \
         || die "isi APP_DOMAIN di $ENV_FILE dengan domain produksi (tanpa http://)"
     out="docker/nginx/$domain.conf"
     sed -e "s/__DOMAIN__/$domain/g" -e "s/__PORT__/${port:-8000}/g" \
+        -e "s/__REVERB_PORT__/${reverb_port:-8081}/g" \
         docker/nginx/site.conf.template >"$out"
 
     info "Konfigurasi Nginx dibuat: $out"
