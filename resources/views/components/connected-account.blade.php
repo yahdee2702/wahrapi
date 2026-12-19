@@ -30,6 +30,11 @@
         <x-badge :tone="$priorityTones[$status]">
             {{ ucfirst($status) }}
         </x-badge>
+
+        <x-dropdown-menu aria-label="Menu akun">
+            <x-dropdown-item icon="edit">Edit Koneksi</x-dropdown-item>
+            <x-dropdown-item icon="trash" tone="danger">Hapus Koneksi</x-dropdown-item>
+        </x-dropdown-menu>
     </div>
 
     <p class="mt-4 text-caption text-text-muted">

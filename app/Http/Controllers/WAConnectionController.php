@@ -10,6 +10,10 @@ class WAConnectionController extends Controller
         return view('koneksi.index');
     }
 
+    public function edit() {
+        return view('koneksi.edit');
+    }
+
     public function indexStep1() {
         return view('koneksi.step-qr');
     }
