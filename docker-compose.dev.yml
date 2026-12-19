@@ -19,6 +19,8 @@ services:
       - "host.docker.internal:host-gateway"
     ports:
       - "127.0.0.1:${DEV_HTTP_PORT:-8080}:8080"
+      # WebSocket Reverb (dipakai Laravel Echo di browser)
+      - "127.0.0.1:${REVERB_FORWARD_PORT:-8081}:8081"
 
   mariadb:
     # hanya dijalankan bila DEV_DB_HOST kosong
@@ -37,6 +39,11 @@ services:
       # membuat laravel-vite-plugin listen di 0.0.0.0 tanpa mengubah vite.config.js
       LARAVEL_SAIL: "1"
       VITE_PORT: "${VITE_PORT:-5173}"
+      # alamat Reverb yang dipakai browser (menimpa nilai di .env project)
+      VITE_REVERB_APP_KEY: ${REVERB_APP_KEY}
+      VITE_REVERB_HOST: ${APP_DOMAIN}
+      VITE_REVERB_PORT: ${REVERB_FORWARD_PORT:-8081}
+      VITE_REVERB_SCHEME: http
     command: sh -c "npm install && npm run dev"
     ports:
       - "127.0.0.1:${VITE_PORT:-5173}:${VITE_PORT:-5173}"
