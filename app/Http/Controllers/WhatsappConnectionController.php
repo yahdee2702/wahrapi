@@ -13,7 +13,8 @@ class WhatsappConnectionController extends Controller
     public function __construct(
         private WahaClient $wahaClient,
         private WhatsappSessionService $whatsappSessionService,
-    ) {}
+    ) {
+    }
 
     public function index()
     {
@@ -127,23 +128,25 @@ class WhatsappConnectionController extends Controller
             ], 404);
         }
 
+        $wahaRes = $this->wahaClient->getSession($session->session_name);
+        $status = $wahaRes->json('status');
+
+        if ($status != 'SCAN_QR_CODE') {
+            \Log::info('Session Detail', $wahaRes->json());
+            if ($status == 'FAILED' || $status == 'STARTING') {
+                $this->wahaClient->stopSession($session->session_name);
+            }
+
+            $this->wahaClient->startSession($session->session_name);
+
+            return response()->json([
+                'message' => 'Session sempat gagal dan sedang dijalankan ulang. Tunggu beberapa detik lalu muat ulang QR.',
+            ], $wahaRes->getStatusCode() ?? 502);
+        }
+
         $wahaRes = $this->wahaClient->getQr($session->session_name, 'img');
 
         if ($wahaRes->failed()) {
-            $status = $wahaRes->json('status');
-
-            if (in_array($status, ['STOPPED', 'FAILED'])) {
-                if ($status == 'FAILED') {
-                    $this->wahaClient->stopSession($session->session_name);
-                }
-
-                $this->wahaClient->startSession($session->session_name);
-
-                return response()->json([
-                    'message' => 'Session sempat gagal dan sedang dijalankan ulang. Tunggu beberapa detik lalu muat ulang QR.',
-                ], $wahaRes->getStatusCode() ?? 502);
-            }
-
             return response()->json([
                 'message' => 'Gagal mengambil QR code dari WAHA',
             ], $wahaRes->getStatusCode() ?? 502);
@@ -184,7 +187,8 @@ class WhatsappConnectionController extends Controller
         return view('koneksi.step-pilih-kontak', compact('session'));
     }
 
-    public function fetchChats(Request $request, WhatsappSession $session) {
+    public function fetchChats(Request $request, WhatsappSession $session)
+    {
         $refresh = $request->query('refresh', '0') === '1';
 
         $this->whatsappSessionService->syncChats($session, $refresh);

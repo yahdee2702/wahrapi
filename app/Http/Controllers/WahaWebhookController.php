@@ -14,6 +14,10 @@ class WahaWebhookController extends Controller
         if (! hash_equals((string) $session->secret_hash, (string) $request->header('X-Webhook-Secret'))) {
             return response()->json(['message' => 'Unauthorized'], 401);
         }
+        \Log::info('Webhook Payload', [
+            'session_name' => $session->session_name,
+            'payload' => $request->all(),
+        ]);
 
         $event = $request->input('event');
 

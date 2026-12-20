@@ -4,6 +4,8 @@
     'priority' => 1, // Rendah | Sedang | Tinggi
     'checked' => false,
     'initials' => null,
+    'onPriorityChange' => null,
+    'onCheckedChange' => null,
 ])
 
 @php
@@ -41,11 +43,14 @@
         <span class="text-caption text-text-muted">Prioritas</span>
 
         <x-select
-            :options="[1 => 'Rendah', 2 => 'Sedang', 3 => 'Tinggi']"
+            :options="[0 => 'Tidak terpilih', 1 => 'Rendah', 2 => 'Sedang', 3 => 'Tinggi']"
+            :disabled_options="[0]"
+            :default="$priority"
             aria-label="Prioritas {{ $name }}"
-            class="w-32"
+            class="w-35.5"
+            :x-on:change="$onPriorityChange"
         />
     </div>
 
-    <x-checkbox label="" :checked="$checked" aria-label="Lacak {{ $name }}" />
+    <x-checkbox label="" :checked="$checked" aria-label="Lacak {{ $name }}" :x-on:change="$onCheckedChange" />
 </div>
