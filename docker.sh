@@ -57,6 +57,10 @@ init_env() {
     fill_if_empty APP_KEY "base64:$(openssl rand -base64 32)"
     fill_if_empty DB_PASSWORD "$(openssl rand -hex 16)"
     fill_if_empty DB_ROOT_PASSWORD "$(openssl rand -hex 16)"
+    # User root di container MariaDB selalu memakai DB_ROOT_PASSWORD
+    if [[ "$(get_env DB_USERNAME)" == root && -z "$(get_env DEV_DB_HOST)" ]]; then
+        set_env DB_PASSWORD "$(get_env DB_ROOT_PASSWORD)"
+    fi
     fill_if_empty WAHA_API_KEY "$(openssl rand -hex 24)"
     fill_if_empty WAHA_DASHBOARD_PASSWORD "$(openssl rand -hex 12)"
     fill_if_empty REVERB_APP_KEY "$(openssl rand -hex 16)"
