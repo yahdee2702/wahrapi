@@ -1,8 +1,11 @@
 <?php
 
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\WhatsappConnectionController;
+use App\Http\Controllers\TaskController;
 use App\Http\Controllers\WahaWebhookController;
+use App\Http\Controllers\WhatsappConnectionController;
+use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -39,6 +42,10 @@ Route::controller(WhatsappConnectionController::class)
         Route::post('/proceed-step/{session:session_name}/{next_step}')->name('proceedStep');
         Route::get('/qrcode/{session:session_name}', 'generateQrCode')->name('qrcode');
     });
+
+Route::get('/tugas', [TaskController::class, 'index'])
+    ->middleware(['auth'])
+    ->name('tugas.index');
 
 Route::get('/komponen', function () {
     return view('komponen');

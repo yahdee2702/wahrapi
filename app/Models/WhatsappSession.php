@@ -31,4 +31,9 @@ class WhatsappSession extends Model
     {
         return $this->hasMany(Chat::class);
     }
+
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
+    }
 }
