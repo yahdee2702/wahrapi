@@ -74,7 +74,7 @@ PHP, Composer, Node.js, dan MariaDB tidak perlu dipasang di komputer karena suda
 
 #### Setup
 ```sh
-git clone <url-repository> wahrapi
+git clone https://github.com/yahdee2702/wahrapi wahrapi
 cd wahrapi
 ./docker.sh dev:setup
 ./docker.sh dev:migrate
