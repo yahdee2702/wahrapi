@@ -26,9 +26,16 @@
             </a>
         @endforeach
     </nav>
-    @if (isset($footer))
-        <div class="mt-auto">
-            {{ $footer }}
+    @if (isset($footer) || auth()->check())
+        <div class="mt-auto flex flex-col gap-2">
+            {{ $footer ?? '' }}
+
+            @auth
+                <form method="POST" action="{{ route('logout') }}">
+                    @csrf
+                    <x-button type="submit" variant="ghost" icon="logout" class="w-full">Keluar</x-button>
+                </form>
+            @endauth
         </div>
     @endif
 </aside>

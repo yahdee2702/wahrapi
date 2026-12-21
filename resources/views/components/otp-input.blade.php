@@ -4,6 +4,8 @@
     'error' => null,
     'cells' => 6,
     'name' => 'otp',
+    'size' => 'medium', // large | medium
+    'autofocus' => false,
 ])
 
 <div
@@ -17,17 +19,18 @@
     {{-- Hidden input untuk menampung gabungan semua digit saat form di-submit --}}
     <input type="hidden" name="{{ $name }}" data-otp-value {{ $attributes->except(['class', 'name', 'id']) }}>
 
-    <div class="flex gap-2">
+    <div class="flex {{ $size === 'large' ? 'justify-center gap-2 sm:gap-3' : 'gap-2' }}">
         @for ($i = 1; $i <= $cells; $i++)
             <input
                 type="text"
                 inputmode="numeric"
                 pattern="[0-9]*"
-                maxlength="1"
+                maxlength="{{ $i === 1 ? $cells : 1 }}"
+                @if ($autofocus && $i === 1) autofocus @endif
                 autocomplete="{{ $i === 1 ? 'one-time-code' : 'off' }}"
                 aria-label="Digit OTP {{ $i }}"
                 data-otp-input
-                class="size-12 rounded-md border bg-bg-raised text-center text-h2 font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ring-focus-ring {{ $error ? 'border-status-danger' : 'border-border-default' }}"
+                class="{{ $size === 'large' ? 'h-14 w-full min-w-0 max-w-12' : 'size-12' }} rounded-md border bg-bg-raised text-center text-h2 font-semibold text-text-primary focus:outline-none focus:ring-2 focus:ring-focus-ring {{ $error ? 'border-status-danger' : 'border-border-default' }}"
             >
         @endfor
     </div>
@@ -57,6 +60,16 @@
                     // Saat mengetik atau memasukkan karakter
                     input.addEventListener('input', (e) => {
                         const value = e.target.value.replace(/\D/g, '');
+
+                        // Isi otomatis kode OTP memasukkan semua digit ke satu sel
+                        if (value.length === inputs.length) {
+                            inputs.forEach((el, i) => el.value = value[i]);
+                            syncValue();
+                            inputs[inputs.length - 1].focus();
+
+                            return;
+                        }
+
                         e.target.value = value ? value[value.length - 1] : '';
 
                         syncValue();

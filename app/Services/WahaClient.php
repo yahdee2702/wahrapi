@@ -85,6 +85,15 @@ class WahaClient
         ]);
     }
 
+    public function sendText(string $session, string $chatId, string $text): Response
+    {
+        return $this->client()->post('/api/sendText', [
+            'session' => $session,
+            'chatId' => $chatId,
+            'text' => $text,
+        ]);
+    }
+
     public function getContacts(string $session): Response
     {
         return $this->client()->get('/api/contacts/all', [

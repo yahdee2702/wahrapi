@@ -1,11 +1,24 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\WhatsappConnectionController;
 use App\Http\Controllers\WahaWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return redirect('/komponen');
+});
+
+Route::controller(AuthController::class)->group(function () {
+    Route::middleware('guest')->prefix('/login')->group(function () {
+        Route::get('/', 'showLogin')->name('login');
+        Route::post('/', 'sendOtp')->name('login.send');
+        Route::get('/otp', 'showOtp')->name('login.otp');
+        Route::post('/otp', 'verifyOtp')->name('login.verify');
+        Route::post('/otp/resend', 'resendOtp')->name('login.resend');
+    });
+
+    Route::post('/logout', 'logout')->middleware('auth')->name('logout');
 });
 
 Route::controller(WhatsappConnectionController::class)
