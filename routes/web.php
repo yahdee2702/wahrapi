@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\FileController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\WahaWebhookController;
 use App\Http\Controllers\WhatsappConnectionController;
@@ -43,6 +44,16 @@ Route::controller(WhatsappConnectionController::class)
         Route::get('/qrcode/{session:session_name}', 'generateQrCode')->name('qrcode');
     });
 
+Route::controller(FileController::class)
+    ->prefix('/file')
+    ->name('file.')
+    ->middleware(['auth'])
+    ->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/unduh-zip', 'downloadZip')->name('zip');
+        Route::get('/{attachment}', 'show')->whereNumber('attachment')->name('show');
+        Route::get('/{attachment}/unduh', 'download')->whereNumber('attachment')->name('download');
+    });
 Route::get('/tugas', [TaskController::class, 'index'])
     ->middleware(['auth'])
     ->name('tugas.index');
