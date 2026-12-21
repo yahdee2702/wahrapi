@@ -3,6 +3,8 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,9 +14,55 @@ class Attachment extends Model
 {
     use HasFactory;
 
+    /**
+     * MIME type yang dihitung sebagai dokumen di halaman File.
+     *
+     * @var list<string>
+     */
+    public const DOCUMENT_MIME_TYPES = [
+        'application/pdf',
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'application/vnd.ms-powerpoint',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+        'application/vnd.oasis.opendocument.text',
+        'application/vnd.oasis.opendocument.spreadsheet',
+        'application/vnd.oasis.opendocument.presentation',
+        'application/rtf',
+        'text/plain',
+        'text/csv',
+    ];
+
     protected function casts(): array
     {
         return ['is_starred' => 'boolean'];
+    }
+
+    /**
+     * Membatasi lampiran ke satu jenis: document, image, atau other.
+     */
+    #[Scope]
+    protected function ofType(Builder $query, string $type): Builder
+    {
+        $column = $query->qualifyColumn('mime_type');
+
+        return match ($type) {
+            'document' => $query->whereIn($column, self::DOCUMENT_MIME_TYPES),
+            'image' => $query->where($column, 'like', 'image/%'),
+            'other' => $query->where(fn (Builder $query) => $query
+                ->whereNull($column)
+                ->orWhere(fn (Builder $query) => $query
+                    ->whereNotIn($column, self::DOCUMENT_MIME_TYPES)
+                    ->where($column, 'not like', 'image/%'))),
+            default => $query,
+        };
+    }
+
+    public function isImage(): bool
+    {
+        return str_starts_with((string) $this->mime_type, 'image/');
     }
 
     public function user(): BelongsTo
