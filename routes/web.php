@@ -63,3 +63,24 @@ Route::get('/komponen', function () {
 })->name('komponen');
 
 Route::post('/webhooks/waha/{session:session_name}', [WahaWebhookController::class, 'handle'])->name('webhooks.waha');
+
+if (app()->environment(['local', 'testing'])) {
+    Route::prefix('/test')->group(function () {
+        Route::get('/login', function (\Illuminate\Http\Request $request) {
+            $user = \App\Models\User::where('phone', '6280000000001')->first();
+            Auth::login($user, true);
+            $request->session()->regenerate();
+
+            return redirect('/');
+        });
+
+        Route::get('/logout', function (\Illuminate\Http\Request $request) {
+            Auth::logout();
+
+            $request->session()->invalidate();
+            $request->session()->regenerateToken();
+
+            return redirect('/');
+        });
+    });
+}
