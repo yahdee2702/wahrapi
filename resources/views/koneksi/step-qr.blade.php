@@ -14,14 +14,14 @@
             status: 'menunggu kode QR',
             loading: false,
             error: null,
-            sessionName: @js($session->session_name ?? ''),
-            qrUrl: @js(route('koneksi.qrcode', ['session' => $session->session_name ?? ''])),
+            sessionName: @js($session->session_name ?: ''),
+            qrUrl: @js(route('koneksi.qrcode', ['session' => $session->session_name ?: ''])),
 
             @if(isset($session))
-            init() {
-                this.loadQr();
-                this.listenReverb();
-            },
+                init() {
+                    this.loadQr();
+                    this.listenReverb();
+                },
             @endif
 
             async loadQr() {
@@ -64,15 +64,14 @@
                         } else if (e.status === 'WORKING') {
                             this.status = 'terhubung!';
 
-                            window.location.href = @js(route('koneksi.step2'));
+                            postToRedirect(@js(route('koneksi.proceedStep', ['session' => $session->session_name ?: '', 'next_step' => 2])))
                         } else if (e.status === 'FAILED' || e.status === 'STOPPED') {
                             this.status = 'koneksi terputus';
                             this.error = 'Session berhenti. Silakan muat ulang QR.';
                         }
                     });
             },
-        }"
-            class="flex flex-col gap-4 rounded-lg border border-border-default bg-bg-surface p-6">
+        }" class="flex flex-col gap-4 rounded-lg border border-border-default bg-bg-surface p-6">
             <div>
                 <h2 class="text-h3 font-semibold text-text-primary">Pindai untuk menghubungkan</h2>
                 <p class="mt-1 text-body text-text-muted">
@@ -149,4 +148,8 @@
             <x-checkbox label="Saya mengerti" checked />
         </section>
     </div>
+
+    @push('scripts')
+        @vite('resources/js/helper.js')
+    @endpush
 </x-layout>
