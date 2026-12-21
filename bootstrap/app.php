@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\VerifyWahaWebhookSecret;
+use App\Http\Middleware\VerifyWhatsappSesssionStep;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,6 +15,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        $middleware->alias([
+            'verify-whatsapp-session' => VerifyWhatsappSesssionStep::class,
+        ]);
+        
         $middleware->preventRequestForgery(except: [
             'webhooks/waha/*',
         ]);
