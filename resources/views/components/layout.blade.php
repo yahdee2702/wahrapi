@@ -6,6 +6,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Komponen Dasar — WAhRapi</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('scripts')
 
     @livewireStyles
 </head>

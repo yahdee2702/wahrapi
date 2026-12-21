@@ -17,4 +17,8 @@
             <x-button>Lanjut</x-button>
         </div>
     </div>
+
+    @push('scripts')
+        @vite('resources/js/helper.js')
+    @endpush
 </x-layout>
