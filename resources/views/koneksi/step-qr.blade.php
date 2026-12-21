@@ -64,7 +64,7 @@
                         } else if (e.status === 'WORKING') {
                             this.status = 'terhubung!';
 
-                            postToRedirect(@js(route('proceedStep', ['session' => $session->session_name ?: '', 'next_step' => 2])))
+                            postToRedirect(@js(route('koneksi.proceedStep', ['session' => $session->session_name ?: '', 'next_step' => 2])))
                         } else if (e.status === 'FAILED' || e.status === 'STOPPED') {
                             this.status = 'koneksi terputus';
                             this.error = 'Session berhenti. Silakan muat ulang QR.';

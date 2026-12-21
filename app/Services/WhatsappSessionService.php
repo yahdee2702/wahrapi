@@ -65,6 +65,8 @@ class WhatsappSessionService
             $session->delete();
             throw $e;
         }
+
+        return $session;
     }
 
     public function prepareSession(WhatsappSession $session)
@@ -80,7 +82,8 @@ class WhatsappSessionService
         $this->restartSessionFromStatus($session, $status);
     }
 
-    public function restartSessionFromStatus(WhatsappSession $session, string $status) {
+    public function restartSessionFromStatus(WhatsappSession $session, string $status)
+    {
         if ($status == 'WORKING') {
             $this->connect($session);
             return;
@@ -117,17 +120,18 @@ class WhatsappSessionService
         }
     }
 
-    public function proceedToStep(WhatsappSession $session, int $next_step)
+    public function proceedToStep(WhatsappSession $session, int $nextStep)
     {
-        $this->canProceedToStep($session, $next_step);
-        $session->current_step = $next_step;
+        $this->canProceedToStep($session, $nextStep);
+        $session->current_step = $nextStep;
         $session->save();
     }
 
-    public function canProceedToStep(WhatsappSession $session, int $next_step) {
+    public function canProceedToStep(WhatsappSession $session, int $nextStep)
+    {
         $current_step = $session->current_step;
-        // Verifikasi step 1 - Cek jika sudah konek
-        if ($current_step == 1 && $next_step == 2) {
+        if ($current_step == 1 && $nextStep == 2) {
+            // Verifikasi step 1 - Cek jika sudah konek
             $wahaRes = $this->wahaClient->getSession($session->session_name);
             $status = $wahaRes->json('status');
 
@@ -135,7 +139,8 @@ class WhatsappSessionService
                 $this->restartSessionFromStatus($session, $status);
                 throw new \Exception('Tidak dapat melanjutkan ke step 2');
             }
-        } elseif ($current_step == 2 && $next_step == 3) {
+        } elseif ($current_step == 2 && $nextStep == 3) {
+            // Verifikasi step 2 - Cek sudah ada 1 percakapan yang ditracking
             $tracked_chats = Chat::where('whatsapp_session_id', $session->id)
                 ->where('is_tracked', true)
                 ->where('priority', '>', '0')
@@ -144,10 +149,11 @@ class WhatsappSessionService
             if ($tracked_chats) {
                 throw new \Exception('Tidak dapat melanjutkan ke step 3');
             }
-        } else if ($next_step == 4) {
+        } else if ($nextStep == 4) {
+            // Verifikasi step 3 - Cek jika step sebelumnya sudah dilakukan
             if ($current_step != 3) {
                 throw new \Exception('Tidak dapat menyelesaikan step jika step sebelumnya belum selesai');
-            } else{
+            } else {
                 return;
             }
         }
@@ -176,7 +182,12 @@ class WhatsappSessionService
 
     public function redirectRouteByStep(WhatsappSession $session): ?string
     {
-        if ($session->current_step == 4) {
+        $currentStep = $session->current_step;
+        if ($currentStep == 1) {
+            return null;
+        }
+        
+        if ($currentStep == 4) {
             return null;
         }
 

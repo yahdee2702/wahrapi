@@ -27,8 +27,12 @@ class WhatsappConnectionController extends Controller
     public function create()
     {
         $user = auth()->user();
-        $session = $this->whatsappSessionService->createNewSesssion($user);
-        return redirect()->route(route('koneksi.step1', ['session' => $session->session_name]));
+        $session = WhatsappSession::where('user_id', $user->id)
+            ->where('current_step', 1)
+            ->whereNull('completed_at')
+            ->first()
+            ?: $this->whatsappSessionService->createNewSesssion($user);
+        return redirect()->route('koneksi.step1', ['session' => $session]);
     }
 
     public function edit(WhatsappSession $session)
@@ -75,7 +79,7 @@ class WhatsappConnectionController extends Controller
     {
         $this->whatsappSessionService->proceedToStep($session, $next_step);
 
-        if ($next_step == 4 || $next_step < 1 || $next_step > 4 ) {
+        if ($next_step == 4 || $next_step < 1 || $next_step > 4) {
             return redirect()->route('koneksi.index');
         }
 
