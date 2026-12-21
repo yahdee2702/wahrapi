@@ -7,11 +7,13 @@
 @endphp
 
 <div
-    {{ $attributes->merge(['class' => 'fixed inset-0 z-50 flex items-center justify-center']) }}
+    {{ $attributes->merge(['class' => 'fixed inset-0 z-50 flex items-center justify-center p-4']) }}
     x-data="{ show: false }"
+    x-cloak
     x-show="show"
-    @open-modal.window="if ($event.detail === '{{ $id }}') show = true"
-    @close-modal.window="if ($event.detail === '{{ $id }}') show = false">
+    @open-modal.window="if ($event.detail === '{{ $id }}' || $event.detail?.id === '{{ $id }}' || (Array.isArray($event.detail) && $event.detail[0] === '{{ $id }}')) show = true"
+    @close-modal.window="if ($event.detail === '{{ $id }}' || $event.detail?.id === '{{ $id }}' || (Array.isArray($event.detail) && $event.detail[0] === '{{ $id }}')) show = false"
+    @keydown.escape.window="show = false">
 
     <div class="absolute inset-0 bg-bg-canvas/60" @click="show = false"></div>
     <div {{ $attributes->except('class')->merge(['class' => 'relative z-10 w-full max-w-md rounded-lg border border-border-default bg-bg-raised p-6 shadow-lg']) }} role="dialog" aria-modal="true">

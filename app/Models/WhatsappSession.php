@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'session_name', 'display_name', 'status', 'secret_hash', 'connected_at', 'disconnected_at'])]
+#[Fillable(['user_id', 'session_name', 'display_name', 'status', 'current_step', 'secret_hash', 'connected_at', 'disconnected_at'])]
 class WhatsappSession extends Model
 {
     use HasFactory;
@@ -30,5 +30,10 @@ class WhatsappSession extends Model
     public function chats(): HasMany
     {
         return $this->hasMany(Chat::class);
+    }
+
+    public function tasks(): HasMany
+    {
+        return $this->hasMany(Task::class);
     }
 }

@@ -1,11 +1,16 @@
+@props([
+    'title' => 'Komponen Dasar — WAhRapi',
+])
+
 <!DOCTYPE html>
 <html lang="id" class="dark">
 
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Komponen Dasar — WAhRapi</title>
+    <title>{{ $title }}</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
+    @stack('scripts')
 
     @livewireStyles
 </head>
