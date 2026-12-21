@@ -29,11 +29,11 @@ Route::controller(WhatsappConnectionController::class)
         Route::middleware('verify-whatsapp-session')->group(function() {
             Route::get('/', 'index')->name('index');
             Route::get('/edit/{session:session_name}', 'edit')->name('edit');
+            Route::get('/step-1/{session:session_name}', 'indexStep1')->name('step1');
             Route::get('/step-2/{session:session_name}', 'indexStep2')->name('step2');
             Route::get('/step-3/{session:session_name}', 'indexStep3')->name('step3');
         });
 
-        Route::get('/step-1/{session:session_name}', 'indexStep1')->name('step1');
         Route::get('/create', 'create')->name('create');
 
         Route::post('/proceed-step/{session:session_name}/{next_step}')->name('proceedStep');

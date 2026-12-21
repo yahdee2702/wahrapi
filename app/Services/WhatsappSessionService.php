@@ -161,10 +161,10 @@ class WhatsappSessionService
         throw new \Exception("Step tidak valid");
     }
 
-    public function redirectRoute(User $user, ?WhatsappSession $session = null): ?string
+    public function redirectRoute(User $user, ?WhatsappSession $session = null, ?int $expectedStep = null): ?string
     {
         if ($session) {
-            return $this->redirectRouteByStep($session);
+            return $this->redirectRouteByStep($session, $expectedStep);
         }
 
         $sessions = WhatsappSession::where('user_id', $user->id)->get();
@@ -180,14 +180,22 @@ class WhatsappSessionService
         return "koneksi.create";
     }
 
-    public function redirectRouteByStep(WhatsappSession $session): ?string
+    public function redirectRouteByStep(WhatsappSession $session, int $expectedStep): ?string
     {
         $currentStep = $session->current_step;
-        if ($currentStep == 1) {
+        if ($currentStep != 1 && $session->status != 'connected' || $session->connected_at) {
+            return null;
+        }
+
+        if ($currentStep == $expectedStep) {
             return null;
         }
         
         if ($currentStep == 4) {
+            return null;
+        }
+
+        if ($currentStep == 1 && $session->status == 'connected' && $session->connected_at) {
             return null;
         }
 

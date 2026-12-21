@@ -60,7 +60,7 @@ class WhatsappConnectionController extends Controller
     {
         try {
             $qr = $this->whatsappSessionService->generateQr($session);
-            $dataUri = "data:{$qr['mime-type']};base64,{$qr['data']}";
+            $dataUri = "data:{$qr['mime_type']};base64,{$qr['data']}";
         } catch (\Exception $e) {
             return response()->json([
                 'message' => $e->getMessage(),

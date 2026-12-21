@@ -24,12 +24,22 @@ class VerifyWhatsappSesssionStep
         $session = $request->route('session');
         $user = auth()->user();
 
-        $redirectRoute = $this->whatsappSessionService->redirectRoute(
-            $user,
-            $session && $session instanceof WhatsappSession
-                ? $session
-                : null
-        );
+        if ($session && $session instanceof WhatsappSession) {
+            $routeName = $request->route()?->getName();
+            $expectedStep = 1;
+            if ($routeName && str_starts_with($routeName, 'koneksi.step')) {
+                $expectedStep = (int) str_replace('koneksi.step', '', $routeName);
+            }
+
+            $redirectRoute = $this->whatsappSessionService->redirectRoute(
+                $user,
+                $session,
+                $expectedStep,
+            );
+        } else {
+            $redirectRoute = $this->whatsappSessionService->redirectRoute($user);
+        }
+
 
         if ($redirectRoute) {
             return redirect()->route($redirectRoute, $session ? ['session' => $session->session_name] : []);
