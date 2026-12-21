@@ -2,20 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Chat;
 use App\Models\WhatsappSession;
 use App\Services\WahaClient;
-use Date;
+use App\Services\WhatsappSessionService;
 use Illuminate\Http\Request;
-use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 
 class WhatsappConnectionController extends Controller
 {
-    private WahaClient $wahaClient;
-
-    public function __construct()
-    {
-        $this->wahaClient = new WahaClient();
+    public function __construct(
+        private WahaClient $wahaClient,
+        private WhatsappSessionService $whatsappSessionService,
+    ) {
     }
 
     public function index()
@@ -74,50 +72,10 @@ class WhatsappConnectionController extends Controller
         $user = auth()->user();
         $session = WhatsappSession::whereNull('completed_at')->first();
         if (!$session) {
-            $initials = $user->name ? Str::initials($user->name, true) : substr(uniqid(), -4);
-            $sessionName = $initials . '-' . uniqid();
-            $secret_hash = Str::random(64);
-            $session = WhatsappSession::create([
-                'user_id' => auth()->id(),
-                'session_name' => $sessionName,
-                'display_name' => ucfirst($sessionName),
-                'secret_hash' => $secret_hash,
-            ]);
-
-            $webhookUrl = rtrim(config('waha.webhook_base'), '/')
-                . route('webhooks.waha', ['session' => $session->session_name], false);
-
             try {
-                $wahaRes = $this->wahaClient->createSession($sessionName, [
-                    'webhooks' => [
-                        [
-                            'url' => $webhookUrl,
-                            'events' => [
-                                'session.status',
-                                'message',
-                                'message.revoked',
-                                'message.edited',
-                                'group.v2.update',
-                            ],
-                            'customHeaders' => [
-                                [
-                                    'name' => 'X-Webhook-Secret',
-                                    'value' => $secret_hash,
-                                ],
-                            ],
-                        ],
-                    ],
-                ]);
-
-                if ($wahaRes->failed()) {
-                    $session->delete();
-                    $error = $wahaRes->json('message') ?? 'Gagal membuat session WhatsApp. Silakan coba lagi.';
-                    return view('koneksi.step-qr')->withErrors(['waha' => $error]);
-                }
+                $session = $this->whatsappSessionService->createNewSesssion($user);
             } catch (\Exception $e) {
-                $session->delete();
-                $error = 'Terdapat error ketika membuat session WhatsApp. Silahkan coba lagi.';
-                return view('koneksi.step-qr')->withErrors(['waha' => $error]);
+                return view('koneksi.step-qr')->withErrors(['waha' => $e->getMessage()]);
             }
         }
 
@@ -126,7 +84,6 @@ class WhatsappConnectionController extends Controller
         // Jika tidak, hapus
         try {
             $wahaRes = $this->wahaClient->getSession($session->session_name);
-            \Log::info('Response Waha', $wahaRes->json());
             if ($wahaRes->failed()) {
                 $session->delete();
                 $error = $wahaRes->json('message') ?? 'Gagal mendapatkan session WhatsApp. Silakan coba lagi.';
@@ -136,28 +93,20 @@ class WhatsappConnectionController extends Controller
             $status = $wahaRes->json('status');
 
             if ($status == 'WORKING') {
-                $session->connected_at = Date::now();
-                $session->status = 'connected';
-                $session->save();
+                $this->whatsappSessionService->connect($session);
 
                 return $this->redirectToStep();
             }
 
             if ($status == 'SCAN_QR_CODE' && $session->connected_at) {
-                $session->connected_at = null;
-                $session->status = 'disconnected';
-                $session->save();
+                $this->whatsappSessionService->disconnect($session);
             }
 
             if (in_array($status, ['STOPPED', 'FAILED'])) {
                 if ($status == 'FAILED') {
                     $this->wahaClient->stopSession($session->session_name);
 
-                    if ($session->connected_at) {
-                        $session->connected_at = null;
-                        $session->status = 'disconnected';
-                        $session->save();
-                    }
+                    $this->whatsappSessionService->disconnect($session);
                 }
 
                 $this->wahaClient->startSession($session->session_name);
@@ -171,33 +120,33 @@ class WhatsappConnectionController extends Controller
         return view('koneksi.step-qr', compact('session'));
     }
 
-    public function generateQRCode()
+    public function generateQRCode(WhatsappSession $session)
     {
-        $session = WhatsappSession::whereNull('completed_at')->first();
-
         if (!$session) {
             return response()->json([
                 'message' => 'Tidak dapat menemukan sesi',
             ], 404);
         }
 
+        $wahaRes = $this->wahaClient->getSession($session->session_name);
+        $status = $wahaRes->json('status');
+
+        if ($status != 'SCAN_QR_CODE') {
+            \Log::info('Session Detail', $wahaRes->json());
+            if ($status == 'FAILED' || $status == 'STARTING') {
+                $this->wahaClient->stopSession($session->session_name);
+            }
+
+            $this->wahaClient->startSession($session->session_name);
+
+            return response()->json([
+                'message' => 'Session sempat gagal dan sedang dijalankan ulang. Tunggu beberapa detik lalu muat ulang QR.',
+            ], $wahaRes->getStatusCode() ?? 502);
+        }
+
         $wahaRes = $this->wahaClient->getQr($session->session_name, 'img');
 
         if ($wahaRes->failed()) {
-            $status = $wahaRes->json('status');
-
-            if (in_array($status, ['STOPPED', 'FAILED'])) {
-                if ($status == 'FAILED') {
-                    $this->wahaClient->stopSession($session->session_name);
-                }
-
-                $this->wahaClient->startSession($session->session_name);
-
-                return response()->json([
-                    'message' => 'Session sempat gagal dan sedang dijalankan ulang. Tunggu beberapa detik lalu muat ulang QR.',
-                ], $wahaRes->getStatusCode() ?? 502);
-            }
-
             return response()->json([
                 'message' => 'Gagal mengambil QR code dari WAHA',
             ], $wahaRes->getStatusCode() ?? 502);
@@ -233,7 +182,24 @@ class WhatsappConnectionController extends Controller
             return redirect(route('koneksi.step1'));
         }
 
-        return view('koneksi.step-pilih-kontak');
+        $this->whatsappSessionService->syncChats($session);
+
+        return view('koneksi.step-pilih-kontak', compact('session'));
+    }
+
+    public function fetchChats(Request $request, WhatsappSession $session)
+    {
+        $refresh = $request->query('refresh', '0') === '1';
+
+        $this->whatsappSessionService->syncChats($session, $refresh);
+        $chats = Chat::where('whatsapp_session_id', $session->id)->get();
+
+        return response()->json([
+            'message' => 'Berhasil mendapatkan kontak dan grup dari sesi',
+            'data' => [
+                'chats' => $chats,
+            ],
+        ]);
     }
 
     public function indexStep3()
