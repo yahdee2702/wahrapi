@@ -1,8 +1,11 @@
 <?php
 
 use App\Http\Controllers\AuthController;
-use App\Http\Controllers\WhatsappConnectionController;
+use App\Http\Controllers\TaskController;
 use App\Http\Controllers\WahaWebhookController;
+use App\Http\Controllers\WhatsappConnectionController;
+use App\Models\User;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
@@ -36,6 +39,10 @@ Route::controller(WhatsappConnectionController::class)
         Route::get('/chats/{session:session_name}', 'fetchChats')->name('chats');
     });
 
+Route::get('/tugas', [TaskController::class, 'index'])
+    ->middleware(['auth'])
+    ->name('tugas.index');
+
 Route::get('/komponen', function () {
     return view('komponen');
 })->name('komponen');
@@ -44,15 +51,15 @@ Route::post('/webhooks/waha/{session:session_name}', [WahaWebhookController::cla
 
 if (app()->environment(['local', 'testing'])) {
     Route::prefix('/test')->group(function () {
-        Route::get('/login', function (\Illuminate\Http\Request $request) {
-            $user = \App\Models\User::where('phone', '6280000000001')->first();
+        Route::get('/login', function (Request $request) {
+            $user = User::where('phone', '6280000000001')->first();
             Auth::login($user, true);
             $request->session()->regenerate();
 
             return redirect('/');
         });
 
-        Route::get('/logout', function (\Illuminate\Http\Request $request) {
+        Route::get('/logout', function (Request $request) {
             Auth::logout();
 
             $request->session()->invalidate();

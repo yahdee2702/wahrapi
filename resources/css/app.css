@@ -67,9 +67,23 @@
 }
 
 @layer base {
+    html.dark {
+        color-scheme: dark;
+    }
+
     body {
         @apply bg-bg-canvas font-sans text-body text-text-primary antialiased;
     }
+}
+
+.sortable-ghost {
+    opacity: 0.45;
+    border-color: var(--color-accent-default) !important;
+}
+
+.sortable-drag {
+    border-color: var(--color-accent-default) !important;
+    box-shadow: 0 12px 24px rgb(0 0 0 / 0.45);
 }
 
 [x-cloak] {
