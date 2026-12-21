@@ -3,6 +3,7 @@
     'helper' => null,
     'error' => null,
     'prefix' => '+62',
+    'size' => 'medium', // large | medium
 ])
 
 <div {{ $attributes->only('class')->merge(['class' => 'flex flex-col gap-1']) }}>
@@ -11,7 +12,7 @@
             {{ $label }}
         </label>
     @endif
-    <div class="flex h-10 w-full items-center rounded-md border bg-bg-raised focus-within:ring-2 focus-within:ring-focus-ring {{ $error ? 'border-status-danger' : 'border-border-default' }}">
+    <div class="flex {{ $size === 'large' ? 'h-12' : 'h-10' }} w-full items-center rounded-md border bg-bg-raised focus-within:ring-2 focus-within:ring-focus-ring {{ $error ? 'border-status-danger' : 'border-border-default' }}">
         <span class="border-r border-border-default px-3 text-body text-text-muted">{{ $prefix }}</span>
         <input type="tel" {{ $attributes->except(['class', 'prefix'])->merge(['class' => 'h-full w-full rounded-md bg-transparent px-3 text-body text-text-primary placeholder:text-text-muted focus:outline-none']) }}>
     </div>

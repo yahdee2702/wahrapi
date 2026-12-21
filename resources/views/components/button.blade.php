@@ -1,6 +1,6 @@
 @props([
     'variant' => 'primary', // primary | secondary | ghost | danger
-    'size' => 'medium', // medium | small
+    'size' => 'medium', // large | medium | small
     'icon' => null,
     'disabled' => false,
 ])
@@ -9,6 +9,7 @@
     $base = 'inline-flex items-center justify-center gap-2 rounded-md font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
 
     $sizes = [
+        'large' => 'h-12 px-4 text-label',
         'medium' => 'h-10 px-4 text-body',
         'small' => 'h-8 px-3 text-label',
     ];

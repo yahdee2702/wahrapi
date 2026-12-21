@@ -71,3 +71,7 @@
         @apply bg-bg-canvas font-sans text-body text-text-primary antialiased;
     }
 }
+
+[x-cloak] {
+    display: none !important;
+}
