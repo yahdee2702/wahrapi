@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Events\WhatsappSessionStatusUpdated;
-use App\Http\Controllers\Controller;
+use App\Jobs\ProcessIncomingMessage;
 use App\Models\WhatsappSession;
 use App\Services\WahaMessageService;
 use Illuminate\Http\JsonResponse;
@@ -16,14 +16,9 @@ class WahaWebhookController extends Controller
 
     /**
      * Memproses event yang diterima dari webhook WAHA
-     *
-     * @param Request $request
-     * @param WhatsappSession $session
-     *
-     * @return JsonResponse
      */
-
-    public function handle(Request $request, WhatsappSession $session): JsonResponse {
+    public function handle(Request $request, WhatsappSession $session): JsonResponse
+    {
         if (! hash_equals((string) $session->secret_hash, (string) $request->header('X-Webhook-Secret'))) {
             return response()->json(['message' => 'Unauthorized'], 401);
         }
@@ -44,13 +39,18 @@ class WahaWebhookController extends Controller
 
             if ($status == 'WORKING') {
                 $session->connect($phoneNumber);
-            } else if ($status == 'FAILED' || $status == 'SCAN_QR_CODE') {
+            } elseif ($status == 'FAILED' || $status == 'SCAN_QR_CODE') {
                 $session->disconnect();
             } else {
                 $session->disconnect();
             }
 
             event(new WhatsappSessionStatusUpdated($session->session_name, $status));
+        }
+
+        if ($event === 'message') {
+            // Pemprosesan berat (unduh file, deteksi tugas) dijalankan di queue.
+            ProcessIncomingMessage::dispatch($session, $request->all());
         }
 
         return response()->json(['message' => 'Successful']);
