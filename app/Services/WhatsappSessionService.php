@@ -92,19 +92,6 @@ class WhatsappSessionService
     }
 
     /**
-     * Menghapus sesi yang ada di WAHA agar bisa dipersiapkan kembali
-     *
-     * @param WhatsappSession $session Sesi yang ingin dihapus.
-     * @return void
-     * @throws \Exception Jika gagal menghapus dari daftar sesi WAHA atau ketika mendaftar ulang
-     */
-    public function resetSession(WhatsappSession $session): void {
-        $this->wahaClient->deleteSession($session->session_name);
-        $this->createWahaSession($session->session_name, $session->secret_hash);
-        $session->disconnect();
-    }
-
-    /**
      * Mengambil status terbaru sesi dari WAHA dan menyelaraskan state lokalnya.
      *
      * @param WhatsappSession $session Model sesi WhatsApp.
@@ -241,7 +228,7 @@ class WhatsappSessionService
         $current_step = $session->current_step;
         if ($current_step == 2 && $previousStep == 1) {
             try {
-                $this->resetSession($session);
+                $this->wahaClient->deleteSession($session->session_name);
                 $session->current_step = 1;
                 $session->save();
             } catch (\Exception $_) {
@@ -380,9 +367,9 @@ class WhatsappSessionService
                 }
 
                 Chat::updateOrCreate(
-                    ['whatsapp_id' => $data['id']['user']],
+                    ['whatsapp_id' => $data['id']['_serialized']],
                     [
-                        'name' => $data['name'] ?? $data['id']['user'],
+                        'name' => $data['name'] ?? $data['id']['_serialized'],
                         'type' => ($data['isGroup'] ?? false) === true ? 'group' : 'contact',
                         'user_id' => $userId,
                         'whatsapp_session_id' => $sessionId,

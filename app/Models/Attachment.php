@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 /**
  * @mixin Builder<Attachment>
  */
-#[Fillable(['user_id', 'message_id', 'filename', 'mime_type', 'size', 'disk', 'path', 'is_starred'])]
+#[Fillable(['user_id', 'message_id', 'filename', 'mime_type', 'size', 'disk', 'path', 'is_starred', 'embedding'])]
 class Attachment extends Model
 {
     use HasFactory;
@@ -53,8 +53,8 @@ class Attachment extends Model
      *
      * Nilai lain di luar ketiganya dikembalikan apa adanya tanpa filter.
      *
-     * @param Builder<$this> $query
-     * @param 'document'|'image'|'other'|string $type Jenis lampiran untuk filter tab File.
+     * @param  Builder<$this>  $query
+     * @param  'document'|'image'|'other'|string  $type  Jenis lampiran untuk filter tab File.
      * @return Builder<$this>
      */
     #[Scope]
