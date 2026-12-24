@@ -22,7 +22,7 @@ class VerifyWhatsappSesssionStep
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $session = $request->route('session');
+        $session = $request->route()?->parameter('session');
         $user = Auth::user();
 
         if ($session && $session instanceof WhatsappSession) {
