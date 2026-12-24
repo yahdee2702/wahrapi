@@ -6,7 +6,6 @@ use App\Models\Message;
 use App\Models\Task;
 use App\Models\Link;
 use App\Models\WhatsappSession;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -15,10 +14,10 @@ use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\Component;
-use Livewire\WithPagination;
 
 new class extends Component {
-    use WithPagination;
+    /** Jumlah pesan per sekali muat. */
+    public const MESSAGE_PER_PAGE = 30;
 
     #[Url(except: '')]
     public string $search = '';
@@ -29,6 +28,11 @@ new class extends Component {
     public string $priorityFilter = 'all'; // all | high | medium | low
 
     public string $infoTab = 'media'; // media | dokumen | link
+
+    public ?Chat $selectedChat = null;
+
+    /** Jumlah pesan yang sedang ditampilkan. */
+    public int $messageLimit = self::MESSAGE_PER_PAGE;
 
     /**
      * @return Collection<int, WhatsappSession>
@@ -43,7 +47,7 @@ new class extends Component {
     }
 
     /**
-     * Chat yang sedang dipilih, dipakai panel percakapan dan info chat.
+     * Daftar chat yang dilacak untuk kolom kiri.
      *
      * @return Collection<int, Chat>
      */
@@ -61,28 +65,36 @@ new class extends Component {
     }
 
     /**
-     * Pesan pada chat yang terpilih, dibatasi per halaman.
+     * Pesan terbaru lebih dulu. Ambil 1 ekstra untuk tahu masih ada pesan lama.
      *
-     * @return LengthAwarePaginator<int, Message>
+     * @return Collection<int, Message>
      */
     #[Computed]
-    public function messages(): LengthAwarePaginator
+    public function messages(): Collection
     {
-        $chatId = $this->selectedChat?->id;
-
-        if (! $chatId) {
-            return Message::query()->paginate(30, ['*'], 'messages')->newCollection([]);
+        if (! $this->selectedChat) {
+            return collect();
         }
 
         return Message::query()
-            ->where('chat_id', $chatId)
-            ->orderBy('sent_at')
+            ->with('attachments')
+            ->where('chat_id', $this->selectedChat->id)
+            ->orderByDesc('sent_at')
             ->orderByDesc('id')
-            ->paginate(30, ['*'], 'messages');
+            ->limit($this->messageLimit + 1)
+            ->get();
     }
 
     /**
-     * Lampiran pada chat yang terpilih untuk tab Dokumen dan Link.
+     * Muat pesan yang lebih lama (dipanggil saat user scroll ke atas).
+     */
+    public function loadMoreMessages(): void
+    {
+        $this->messageLimit += self::MESSAGE_PER_PAGE;
+    }
+
+    /**
+     * Lampiran pada chat yang terpilih untuk tab Media dan Dokumen.
      *
      * @return Collection<int, Attachment>
      */
@@ -103,30 +115,9 @@ new class extends Component {
     }
 
     /**
-     * Pesan pada chat terpilih untuk tab Link di panel info.
-     *
-     * @return Collection<int, Message>
-     */
-    #[Computed]
-    public function chatMessages(): Collection
-    {
-        $chatId = $this->selectedChat?->id;
-
-        if (! $chatId) {
-            return collect();
-        }
-
-        return Message::query()
-            ->where('chat_id', $chatId)
-            ->orderByDesc('sent_at')
-            ->limit(20)
-            ->get();
-    }
-
-    /**
      * Link pada chat yang terpilih untuk tab Link.
      *
-     * @return Collection<int, Attachment>
+     * @return Collection<int, Link>
      */
     #[Computed]
     public function chatLinks(): Collection
@@ -161,29 +152,27 @@ new class extends Component {
             ->get();
     }
 
-    public ?Chat $selectedChat = null;
-
     public function selectChat(int $chatId): void
     {
         $this->selectedChat = Chat::query()
             ->where('user_id', Auth::id())
             ->findOrFail($chatId);
 
-        $this->resetPage('messages');
+        $this->reset('messageLimit');
     }
 
     public function setSession(string $session): void
     {
         $this->session = $session;
         $this->selectedChat = null;
-        $this->resetPage('messages');
+        $this->reset('messageLimit');
     }
 
     public function setPriorityFilter(string $filter): void
     {
         $this->priorityFilter = in_array($filter, ['all', 'high', 'medium', 'low'], true) ? $filter : 'all';
         $this->selectedChat = null;
-        $this->resetPage('messages');
+        $this->reset('messageLimit');
     }
 
     public function setInfoTab(string $tab): void
@@ -229,7 +218,7 @@ new class extends Component {
     ];
 @endphp
 
-<div class="flex h-full">
+<div class="flex h-full min-h-0">
     {{-- Kolom kiri: daftar chat --}}
     <div class="flex w-96 shrink-0 flex-col gap-4 bg-bg-surface border-r border-border-default p-4">
         @if ($this->sessions->isNotEmpty())
@@ -252,7 +241,7 @@ new class extends Component {
 
         <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
             @forelse ($this->chats as $chat)
-                <button type="button" wire:click="selectChat({{ $chat->id }})"
+                <button type="button" wire:key="chat-{{ $chat->id }}" wire:click="selectChat({{ $chat->id }})"
                     @class([
                         'flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring hover:bg-bg-hover',
                         'bg-bg-raised' => $selectedChat?->id === $chat->id,
@@ -291,29 +280,43 @@ new class extends Component {
                 </x-icon-button>
             </div>
 
-            <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
-                @forelse ($this->messages as $message)
-                    <x-chat-bubble :sender="$message->sender_name ?: 'Kontak'" :time="$this->formatReceivedAt($message->sent_at)">
-                        @if ($message->body)
-                            <p class="text-body text-text-primary">{{ $message->body }}</p>
-                        @endif
-                        @foreach ($message->attachments as $attachment)
-                            <x-file-list-item
-                                :name="$attachment->filename"
-                                :meta="$attachment->size !== null ? $this->formatSize($attachment->size) : null"
-                                :icon="$attachment->isImage() ? 'image' : 'file'"
-                                :href="$attachment->path ? route('file.show', $attachment) : null"
-                            />
-                        @endforeach
-                    </x-chat-bubble>
+            {{-- flex-col-reverse: anak pertama (pesan terbaru) tampil paling bawah --}}
+            <div
+                wire:key="conversation-{{ $selectedChat->id }}"
+                class="flex min-h-0 flex-1 flex-col-reverse gap-3 overflow-y-auto p-4"
+            >
+                @forelse ($this->messages->take($messageLimit) as $message)
+                    <div wire:key="message-{{ $message->id }}">
+                        <x-chat-bubble :sender="$message->sender_name ?: 'Kontak'" :time="$this->formatReceivedAt($message->sent_at)">
+                            @if ($message->body)
+                                <p class="text-body text-text-primary">{{ $message->body }}</p>
+                            @endif
+                            @foreach ($message->attachments as $attachment)
+                                <x-file-list-item
+                                    :name="$attachment->filename"
+                                    :meta="$attachment->size !== null ? $this->formatSize($attachment->size) : null"
+                                    :icon="$attachment->isImage() ? 'image' : 'file'"
+                                    :href="$attachment->path ? route('file.show', $attachment) : null"
+                                />
+                            @endforeach
+                        </x-chat-bubble>
+                    </div>
                 @empty
                     <p class="text-body text-text-muted">Belum ada pesan tersimpan di chat ini.</p>
                 @endforelse
-            </div>
 
-            @if ($this->messages->hasPages())
-                {{ $this->messages->links() }}
-            @endif
+                {{-- Elemen terakhir = posisi paling atas. Saat terlihat, muat pesan lama. --}}
+                @if ($this->messages->count() > $messageLimit)
+                    <div
+                        wire:key="load-more-{{ $messageLimit }}"
+                        x-data
+                        x-intersect.once="$wire.loadMoreMessages()"
+                        class="flex shrink-0 justify-center py-2"
+                    >
+                        <span class="text-caption text-text-muted">Memuat pesan lama…</span>
+                    </div>
+                @endif
+            </div>
 
             <x-readonly-bar class="m-4" />
         @else
@@ -351,7 +354,7 @@ new class extends Component {
                 </section>
             @elseif ($infoTab === 'dokumen')
                 <section class="flex flex-col gap-2">
-                    @forelse ($this->chatAttachments->where(fn ($attachment) => ! $attachment->isImage())->take(5) as $attachment)
+                    @forelse ($this->chatAttachments->filter(fn ($attachment) => ! $attachment->isImage())->take(5) as $attachment)
                         <x-file-list-item
                             :name="$attachment->filename"
                             :meta="$attachment->size !== null ? $this->formatSize($attachment->size) : null"
