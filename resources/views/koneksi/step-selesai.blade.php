@@ -52,7 +52,7 @@
                 <div>
                     <h2 class="text-h3 font-semibold text-text-primary">Rangkuman pilihan</h2>
                     <p class="mt-1 text-body text-text-muted">
-                        {{ $session->chats()->where('is_tracked', true)->where('priority', '>', 0)->count() }}
+                        {{ $session->chats()->tracked()->count() }}
                         chat akan dilacak dengan prioritas berikut.
                     </p>
                 </div>

@@ -15,11 +15,11 @@
     @livewireStyles
 </head>
 
-<body class="bg-bg-canvas text-text-secondary">
+<body class="bg-bg-canvas text-text-secondary h-screen">
     <x-sidebar class="fixed inset-y-0 left-0 z-40 w-64 overflow-y-auto" />
 
-    <div class="pl-64">
-        <div class="p-8">
+    <div class="pl-64 h-full">
+        <div class="p-8 h-full">
             @if ($errors->any())
                 <div id="error-toast-container"
                     class="fixed top-4 left-1/2 z-50 flex w-full max-w-md -translate-x-1/2 flex-col gap-2 px-4"

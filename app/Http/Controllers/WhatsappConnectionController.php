@@ -14,6 +14,7 @@ class WhatsappConnectionController extends Controller
 {
     public function __construct(
         private WhatsappSessionService $whatsappSessionService,
+        private WahaClient $wahaClient,
     ) {
     }
 
@@ -40,6 +41,25 @@ class WhatsappConnectionController extends Controller
     public function edit(WhatsappSession $session)
     {
         return view('koneksi.edit', compact('session'));
+    }
+
+    public function update(Request $request, WhatsappSession $session) {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+        ]);
+
+        $session->update([
+            'display_name' => $validated['name'],
+        ]);
+
+        return redirect()->route('koneksi.index');
+    }
+
+    public function destroy(WhatsappSession $session) {
+        $this->wahaClient->deleteSession($session->session_name);
+        $session->delete();
+
+        return redirect()->route('koneksi.index');
     }
 
     public function indexStep1(WhatsappSession $session)
@@ -96,6 +116,7 @@ class WhatsappConnectionController extends Controller
 
         $session->update([
             'display_name' => $validated['name'],
+            'current_step' => 4,
             'completed_at' => Date::now(),
         ]);
 

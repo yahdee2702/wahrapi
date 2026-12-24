@@ -193,8 +193,7 @@ class WhatsappSessionService
         } elseif ($currentStep == 2 && $nextStep == 3) {
             // Verifikasi step 2 - Cek sudah ada 1 percakapan yang ditracking
             $tracked_chats = Chat::where('whatsapp_session_id', $session->id)
-                ->where('is_tracked', true)
-                ->where('priority', '>', '0')
+                ->tracked()
                 ->exists();
 
             if (!$tracked_chats) {

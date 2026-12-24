@@ -39,6 +39,8 @@ Route::controller(WhatsappConnectionController::class)
         });
 
         Route::get('/create', 'create')->name('create');
+        Route::put('/{session:session_name}', 'update')->name('update');
+        Route::delete('/{session:session_name}', 'destroy')->name('delete');
 
         Route::post('/proceed-step/{session:session_name}/{next_step}', 'proceedToStep')->name('proceedStep');
         Route::post('/retreat-step/{session:session_name}/{previous_step}', 'retreatToStep')->name('retreatStep');

@@ -37,7 +37,8 @@ class Chat extends Model
     #[Scope]
     protected function tracked(Builder $query): Builder
     {
-        return $query->where('is_tracked', true);
+        return $query->where('is_tracked', true)
+            ->where('priority', '>=', 0);
     }
 
     /**

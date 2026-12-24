@@ -9,19 +9,6 @@
 ])
 
 @php
-    $priorityTones = [
-        1 => 'neutral',
-        2 => 'accent',
-        3 => 'warning',
-    ];
-
-    $priorityTranslate = [
-        0 => 'Tidak terpilih',
-        1 => 'Rendah',
-        2 => 'Sedang',
-        3 => 'Tinggi',
-    ];
-
     $typeTranslate = [
         'contact' => 'Kontak',
         'group' => 'Grup',
