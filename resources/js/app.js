@@ -7,4 +7,6 @@
  */
 
 import './echo';
+import { postForRedirect } from './helper';
 
+window.postForRedirect = postForRedirect;

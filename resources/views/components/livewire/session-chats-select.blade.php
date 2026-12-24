@@ -93,9 +93,9 @@ new class extends Component {
         <x-search wire:model.live.debounce.300ms="search" placeholder="Cari kontak atau grup…" class="w-80" />
 
         <div class="flex flex-wrap gap-2">
-            <x-filter-chip label="Semua" :active="$filter === 'all'" wire:click="setFilter('all')" />
-            <x-filter-chip label="Grup" :active="$filter === 'group'" wire:click="setFilter('group')" />
-            <x-filter-chip label="Kontak" :active="$filter === 'contact'" wire:click="setFilter('contact')" />
+            <x-filter-chip label="Semua" :active="$this->filter === 'all'" wire:click="setFilter('all')" />
+            <x-filter-chip label="Grup" :active="$this->filter === 'group'" wire:click="setFilter('group')" />
+            <x-filter-chip label="Kontak" :active="$this->filter === 'contact'" wire:click="setFilter('contact')" />
         </div>
     </div>
 

@@ -5,13 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\WhatsappSession;
 use App\Services\WahaClient;
 use App\Services\WhatsappSessionService;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Date;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class WhatsappConnectionController extends Controller
 {
     public function __construct(
-        private WahaClient $wahaClient,
         private WhatsappSessionService $whatsappSessionService,
     ) {
     }
@@ -76,17 +77,6 @@ class WhatsappConnectionController extends Controller
         ]);
     }
 
-    public function proceedToStep(WhatsappSession $session, int $next_step)
-    {
-        $this->whatsappSessionService->proceedToStep($session, $next_step);
-
-        if ($next_step == 4 || $next_step < 1 || $next_step > 4) {
-            return redirect()->route('koneksi.index');
-        }
-
-        return redirect()->route('koneksi.step' . $next_step);
-    }
-
     public function indexStep2(WhatsappSession $session)
     {
         $this->whatsappSessionService->syncChats($session);
@@ -96,6 +86,36 @@ class WhatsappConnectionController extends Controller
 
     public function indexStep3(WhatsappSession $session)
     {
-        return view('koneksi.step-selesai', compact($session));
+        return view('koneksi.step-selesai', compact('session'));
+    }
+
+    public function finishStep(Request $request, WhatsappSession $session) {
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+        ]);
+
+        $session->update([
+            'display_name' => $validated['name'],
+            'completed_at' => Date::now(),
+        ]);
+
+        return redirect()->route('koneksi.index');
+    }
+
+    public function proceedToStep(WhatsappSession $session, int $next_step)
+    {
+        $this->whatsappSessionService->proceedToStep($session, $next_step);
+
+        if ($next_step == 4 || $next_step < 1 || $next_step > 4) {
+            return redirect()->route('koneksi.index');
+        }
+
+        return redirect()->route('koneksi.step' . $next_step, ['session' => $session->session_name]);
+    }
+
+    public function retreatToStep(WhatsappSession $session, int $previous_step) {
+        $this->whatsappSessionService->retreatToStep($session, $previous_step);
+
+        return redirect()->route('koneksi.step' . $previous_step, ['session' => $session->session_name]);
     }
 }

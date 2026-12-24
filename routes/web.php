@@ -40,7 +40,9 @@ Route::controller(WhatsappConnectionController::class)
 
         Route::get('/create', 'create')->name('create');
 
-        Route::post('/proceed-step/{session:session_name}/{next_step}')->name('proceedStep');
+        Route::post('/proceed-step/{session:session_name}/{next_step}', 'proceedToStep')->name('proceedStep');
+        Route::post('/retreat-step/{session:session_name}/{previous_step}', 'retreatToStep')->name('retreatStep');
+        Route::post('/finish-step/{session:session_name}', 'finishStep')->name('finishStep');
         Route::get('/qrcode/{session:session_name}', 'generateQrCode')->name('qrcode');
     });
 

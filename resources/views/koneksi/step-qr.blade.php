@@ -65,7 +65,7 @@
                         } else if (e.status === 'WORKING') {
                             this.status = 'terhubung!';
 
-                            postToRedirect(@js(route('koneksi.proceedStep', ['session' => $session->session_name ?: '', 'next_step' => 2])))
+                            postForRedirect(@js(route('koneksi.proceedStep', ['session' => $session->session_name ?: '', 'next_step' => 2])))
                         } else if (e.status === 'FAILED' || e.status === 'STOPPED') {
                             this.status = 'koneksi terputus';
                             this.error = 'Session berhenti. Silakan muat ulang QR.';
@@ -117,7 +117,7 @@
         </section>
 
         {{-- Panduan --}}
-        <section class="flex flex-col gap-4 rounded-lg border border-border-default bg-bg-surface p-6">
+        <section class="flex flex-col gap-4 rounded-lg">
             <div>
                 <h2 class="text-h3 font-semibold text-text-primary">Cara menghubungkan</h2>
                 <p class="mt-1 text-body text-text-muted">Ikuti langkah berikut di ponsel Anda.</p>
@@ -137,20 +137,32 @@
         </section>
 
         {{-- Peringatan --}}
-        <section class="flex flex-col gap-4 rounded-lg border border-border-default bg-bg-surface p-6">
-            <div>
-                <h2 class="text-h3 font-semibold text-text-primary">Sebelum menghubungkan</h2>
-                <p class="mt-2 text-body text-text-secondary">
-                    Aplikasi ini memakai API tidak resmi, sehingga nomor bisa diblokir WhatsApp.
-                    Hanya grup yang Anda pilih yang disimpan.
-                </p>
+        <div class="flex flex-col justify-between">
+            <section class="flex flex-col h-fit gap-4 rounded-lg border border-border-default bg-bg-surface p-6">
+                <div>
+                    <h2 class="text-h3 font-semibold text-text-primary">Sebelum menghubungkan</h2>
+                    <p class="mt-2 text-body text-text-secondary">
+                        Aplikasi ini memakai API tidak resmi, sehingga nomor bisa diblokir WhatsApp.
+                        Hanya grup yang Anda pilih yang disimpan.
+                    </p>
+                </div>
+
+                <x-checkbox label="Saya mengerti" checked />
+            </section>
+            <div class="flex justify-end gap-3" x-data>
+                <x-button
+                    type="button"
+                    variant="secondary"
+                    x-on:click="window.location.href = '{{ route('koneksi.index') }}'">
+                    Kembali
+                </x-button>
+
+                <x-button
+                    type="button"
+                    x-on:click="postForRedirect('{{ route('koneksi.proceedStep', ['session' => $session->session_name ?: '', 'next_step' => 2]) }}')">
+                    Lanjut
+                </x-button>
             </div>
-
-            <x-checkbox label="Saya mengerti" checked />
-        </section>
+        </div>
     </div>
-
-    @push('scripts')
-        @vite('resources/js/helper.js')
-    @endpush
 </x-layout>
