@@ -10,7 +10,9 @@ new class extends Component {
     #[Computed]
     public function sessions()
     {
+        $user = Auth::user();
         return WhatsappSession::query()
+            ->where('user_id', $user->id)
             ->orderBy('connected_at', 'desc')
             ->orderBy('display_name', 'desc')
             ->paginate(6);

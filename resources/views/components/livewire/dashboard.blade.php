@@ -342,7 +342,17 @@ new class extends Component {
                 </section>
             @else
                 <section class="flex flex-col gap-2">
-                    @forelse ($this->chatMessages->whereNotNull('body')->take(5) as $message)
+                    @php
+                        $linkMessages = $this->chatMessages
+                            ->filter(fn ($msg) => !empty($msg->body) && preg_match('/\b(?:https?:\/\/|www\.)\S+/i', $msg->body))
+                            ->take(5);
+                    @endphp
+                    @forelse ($linkMessages as $message)
+                        @php
+                            preg_match('/\b(?:https?:\/\/|www\.)\S+/i', $message->body, $matches);
+                            $url = $matches[0] ?? $message->body;
+                        @endphp
+
                         <x-file-list-item
                             :name="$message->body"
                             :meta="$selectedChat->name"

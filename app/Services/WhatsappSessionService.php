@@ -256,13 +256,11 @@ class WhatsappSessionService
             return $this->redirectRouteByStep($session, $expectedStep);
         }
 
-        $sessions = WhatsappSession::where('user_id', $user->id)->get();
+        $completed_sessions = WhatsappSession::where('user_id', $user->id)
+            ->whereNotNull('completed_at')
+            ->exists();
 
-        $incomplete_sessions = WhatsappSession::where('user_id', $user->id)
-            ->whereNull('completed_at')
-            ->count();
-
-        if (count($sessions) > 0 || $incomplete_sessions == 0) {
+        if ($completed_sessions) {
             return null;
         }
 
@@ -288,6 +286,9 @@ class WhatsappSessionService
         }
 
         if ($currentStep == 4) {
+            if (!$session->completed_at && $expectedStep != 3) {
+                return 'koneksi.step3';
+            }
             return null;
         }
 

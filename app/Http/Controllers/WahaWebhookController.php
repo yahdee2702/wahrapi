@@ -50,7 +50,7 @@ class WahaWebhookController extends Controller
 
         if ($event === 'message') {
             // Pemprosesan berat (unduh file, deteksi tugas) dijalankan di queue.
-            ProcessIncomingMessage::dispatch($session, $request->all());
+            ProcessIncomingMessage::dispatch($session, $request->input('payload'));
         }
 
         return response()->json(['message' => 'Successful']);

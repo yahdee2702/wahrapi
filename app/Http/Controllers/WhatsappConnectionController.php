@@ -20,11 +20,7 @@ class WhatsappConnectionController extends Controller
 
     public function index()
     {
-        $user = Auth::user();
-
-        $sessions = WhatsappSession::where('user_id', $user->id)->get();
-
-        return view('koneksi.index', compact('sessions'));
+        return view('koneksi.index');
     }
 
     public function create()

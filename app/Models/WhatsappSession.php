@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @mixin Builder<WhatsappSession>
  */
-#[Fillable(['user_id', 'session_name', 'display_name', 'status', 'waha_status', 'current_step', 'secret_hash', 'connected_phone', 'connected_at', 'disconnected_at'])]
+#[Fillable(['user_id', 'session_name', 'display_name', 'status', 'waha_status', 'current_step', 'secret_hash', 'connected_phone', 'connected_at', 'disconnected_at', 'completed_at'])]
 class WhatsappSession extends Model
 {
     use HasFactory;

@@ -67,7 +67,7 @@ class WahaMessageService
      */
     protected function resolveChat(WhatsappSession $session, array $payload): ?Chat
     {
-        $chatId = (string) ($payload['from'] ?? '');
+        $chatId = (string) ($payload['_data']['id']['remote'] ?: $payload['_data']['from'] ?: '');
 
         if ($chatId === '') {
             return null;
