@@ -3,7 +3,7 @@
 # ---------- base: PHP 8.3 + ekstensi Laravel ----------
 FROM php:8.3-apache AS base
 COPY --from=mlocati/php-extension-installer /usr/bin/install-php-extensions /usr/local/bin/
-RUN install-php-extensions bcmath exif gd intl opcache pcntl pdo_mysql redis zip
+RUN install-php-extensions bcmath exif gd intl opcache pcntl pdo_mysql redis zip ffi
 COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
 COPY docker/php/app.ini /usr/local/etc/php/conf.d/zz-app.ini
 COPY docker/apache/vhost.conf /etc/apache2/sites-available/000-default.conf

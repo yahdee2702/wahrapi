@@ -5,12 +5,25 @@ namespace App\Http\Controllers;
 use App\Events\WhatsappSessionStatusUpdated;
 use App\Http\Controllers\Controller;
 use App\Models\WhatsappSession;
+use App\Services\WahaMessageService;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 
 class WahaWebhookController extends Controller
 {
-    public function handle(Request $request, WhatsappSession $session) {
+    public function __construct(private WahaMessageService $wahaMessageService) {}
+
+    /**
+     * Memproses event yang diterima dari webhook WAHA
+     *
+     * @param Request $request
+     * @param WhatsappSession $session
+     *
+     * @return JsonResponse
+     */
+
+    public function handle(Request $request, WhatsappSession $session): JsonResponse {
         if (! hash_equals((string) $session->secret_hash, (string) $request->header('X-Webhook-Secret'))) {
             return response()->json(['message' => 'Unauthorized'], 401);
         }

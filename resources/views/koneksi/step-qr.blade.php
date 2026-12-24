@@ -45,7 +45,6 @@
                     this.qr = data.data.qr;
                     this.status = 'silakan pindai kode QR';
                 } catch (err) {
-                    console.log(err);
                     this.error = err.message;
                     this.status = 'gagal memuat kode QR';
                 } finally {
@@ -60,7 +59,9 @@
                     .listen('.session.status', (e) => {
                         if (e.status === 'SCAN_QR_CODE') {
                             this.status = 'silakan pindai kode QR';
-                            this.loadQr();
+                            if (!this.qr) {
+                                this.loadQr(true);
+                            }
                         } else if (e.status === 'WORKING') {
                             this.status = 'terhubung!';
 
