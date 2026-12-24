@@ -5,9 +5,13 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
 
+/**
+ * @mixin Builder<Task>
+ */
 #[Fillable([
     'user_id',
     'message_id',
@@ -43,6 +47,11 @@ class Task extends Model
         self::STATUS_DONE => 'Selesai',
     ];
 
+    /**
+     * Cast atribut database ke tipe PHP agar siap dipakai di Blade dan Livewire.
+     *
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
         return [
@@ -54,23 +63,42 @@ class Task extends Model
         ];
     }
 
+    /**
+     * Pemilik tugas.
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Pesan yang jadi sumber tugas; null untuk tugas yang dibuat manual.
+     *
+     * @return BelongsTo<Message, $this>
+     */
     public function message(): BelongsTo
     {
         return $this->belongsTo(Message::class);
     }
 
+    /**
+     * Sesi WAHA saat tugas dibuat.
+     *
+     * @return BelongsTo<WhatsappSession, $this>
+     */
     public function whatsappSession(): BelongsTo
     {
         return $this->belongsTo(WhatsappSession::class);
     }
 
     /**
-     * Map any task status (including detected) into its Kanban column key.
+     * Petakan status tugas apa pun (termasuk `detected`) ke kunci kolom Kanban.
+     *
+     * Status di luar `KANBAN_COLUMNS` dianggap `todo` supaya kartu tetap punya kolom.
+     *
+     * @return string Salah satu kunci di `self::KANBAN_COLUMNS`.
      */
     public function columnStatus(): string
     {
@@ -83,11 +111,17 @@ class Task extends Model
             : self::STATUS_TODO;
     }
 
+    /**
+     * Cek apakah tugas hasil deteksi otomatis yang belum dikonfirmasi pengguna.
+     */
     public function isDetected(): bool
     {
         return $this->status === self::STATUS_DETECTED;
     }
 
+    /**
+     * Cek apakah deadline sudah lewat pada tugas yang belum selesai.
+     */
     public function isOverdue(): bool
     {
         return $this->due_at !== null
@@ -96,7 +130,12 @@ class Task extends Model
     }
 
     /**
-     * Resolve origin text from manual source_label or linked WhatsApp message.
+     * Ambil teks asal tugas dari `source_label` manual atau pesan WhatsApp terkait.
+     *
+     * Tanpa `source_label`, terbentuk teks seperti "Dari Dosen · Grup Kelas";
+     * nama pengirim jatuh ke "Kontak" kalau `sender_name` kosong.
+     *
+     * @return string|null Null untuk tugas manual tanpa pesan sumber.
      */
     public function resolvedSourceLabel(): ?string
     {
@@ -117,7 +156,12 @@ class Task extends Model
     }
 
     /**
-     * Format the due date or completion date for display in Indonesian.
+     * Format tanggal jatuh tempo atau tanggal selesai untuk ditampilkan dalam bahasa Indonesia.
+     *
+     * Tugas `done` memakai `completed_at` (atau `updated_at` sebagai cadangan),
+     * sisanya memakai `due_at`.
+     *
+     * @return string|null Null kalau belum selesai dan `due_at` juga kosong.
      */
     public function formattedScheduleLabel(): ?string
     {
@@ -137,7 +181,12 @@ class Task extends Model
     }
 
     /**
-     * Format nearest-deadline banner text like "Jumat, 23.59 · 2 hari lagi".
+     * Format teks banner deadline terdekat, mis. "Jumat, 23.59 · 2 hari lagi".
+     *
+     * Selisih hari dihitung dari awal hari, jadi deadline hari yang sama tetap
+     * labeled "Hari ini" meski jamnya sudah lewat.
+     *
+     * @return string|null Null kalau `due_at` kosong.
      */
     public function formattedNearestDeadline(): ?string
     {
@@ -160,6 +209,10 @@ class Task extends Model
         return "{$dateText} · {$relative}";
     }
 
+    /**
+     * Format tanggal-waktu berbahasa Indonesia: nama hari untuk rentang seminggu ke depan,
+     * tanggal lengkap setelahnya.
+     */
     private function formatIndonesianDateTime(Carbon $date): string
     {
         $localized = $date->copy()->locale('id');

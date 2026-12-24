@@ -5,19 +5,14 @@ use App\Models\Chat;
 use App\Models\User;
 use App\Models\WhatsappSession;
 use App\Services\WahaClient;
-use Cache;
-use Date;
-use Str;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class WhatsappSessionService
 {
-    private WahaClient $wahaClient;
-
-    public function __construct(?WahaClient $wahaClient = null)
-    {
-        $this->wahaClient = $wahaClient ?: new WahaClient();
-    }
+    public function __construct(private WahaClient $wahaClient) {}
 
     public function createNewSesssion(User $user): ?WhatsappSession
     {
@@ -25,7 +20,7 @@ class WhatsappSessionService
         $sessionName = $initials . '-' . uniqid();
         $secret_hash = Str::random(64);
         $session = WhatsappSession::create([
-            'user_id' => auth()->id(),
+            'user_id' => Auth::id(),
             'session_name' => $sessionName,
             'display_name' => ucfirst($sessionName),
             'secret_hash' => $secret_hash,
@@ -85,38 +80,22 @@ class WhatsappSessionService
     public function restartSessionFromStatus(WhatsappSession $session, string $status)
     {
         if ($status == 'WORKING') {
-            $this->connect($session);
+            $session->connect();
             return;
         }
 
         if ($status == 'SCAN_QR_CODE' && $session->connected_at) {
-            $this->disconnect($session);
+            $session->disconnect();
         }
 
         if (in_array($status, ['STOPPED', 'FAILED'])) {
             if ($status == 'FAILED') {
                 $this->wahaClient->stopSession($session->session_name);
 
-                $this->disconnect($session);
+                $session->disconnect();
             }
 
             $this->wahaClient->startSession($session->session_name);
-        }
-    }
-
-    public function connect(WhatsappSession $session)
-    {
-        $session->connected_at = Date::now();
-        $session->status = 'connected';
-        $session->save();
-    }
-
-    public function disconnect(WhatsappSession $session)
-    {
-        if ($session->connected_at) {
-            $session->connected_at = null;
-            $session->status = 'disconnected';
-            $session->save();
         }
     }
 
@@ -190,7 +169,7 @@ class WhatsappSessionService
         if ($currentStep == $expectedStep) {
             return null;
         }
-        
+
         if ($currentStep == 4) {
             return null;
         }

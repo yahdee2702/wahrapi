@@ -25,7 +25,7 @@ class WahaClient
         $this->timeout = 30;
     }
 
-    protected function client($headers = []): PendingRequest
+    protected function client(array $headers = []): PendingRequest
     {
         $request = Http::baseUrl($this->baseUrl)
             ->timeout($this->timeout)

@@ -9,6 +9,9 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * @mixin Builder<Attachment>
+ */
 #[Fillable(['user_id', 'message_id', 'filename', 'mime_type', 'size', 'disk', 'path', 'is_starred'])]
 class Attachment extends Model
 {
@@ -35,6 +38,11 @@ class Attachment extends Model
         'text/csv',
     ];
 
+    /**
+     * Cast atribut database ke tipe PHP agar siap dipakai di Blade dan Livewire.
+     *
+     * @return array<string, string>
+     */
     protected function casts(): array
     {
         return ['is_starred' => 'boolean'];
@@ -42,6 +50,12 @@ class Attachment extends Model
 
     /**
      * Membatasi lampiran ke satu jenis: document, image, atau other.
+     *
+     * Nilai lain di luar ketiganya dikembalikan apa adanya tanpa filter.
+     *
+     * @param Builder<$this> $query
+     * @param 'document'|'image'|'other'|string $type Jenis lampiran untuk filter tab File.
+     * @return Builder<$this>
      */
     #[Scope]
     protected function ofType(Builder $query, string $type): Builder
@@ -60,16 +74,29 @@ class Attachment extends Model
         };
     }
 
+    /**
+     * Cek apakah lampiran berupa gambar, dipakai untuk menentukan pratinjau.
+     */
     public function isImage(): bool
     {
         return str_starts_with((string) $this->mime_type, 'image/');
     }
 
+    /**
+     * Pemilik lampiran.
+     *
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
     }
 
+    /**
+     * Pesan yang menjadi asal lampiran.
+     *
+     * @return BelongsTo<Message, $this>
+     */
     public function message(): BelongsTo
     {
         return $this->belongsTo(Message::class);
