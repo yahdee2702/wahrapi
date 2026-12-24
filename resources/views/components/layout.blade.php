@@ -1,5 +1,6 @@
 @props([
-    'title' => 'Komponen Dasar — WAhRapi',
+    'title' => 'WAhRapi',
+    'usePadding' => true,
 ])
 
 <!DOCTYPE html>
@@ -19,7 +20,7 @@
     <x-sidebar class="fixed inset-y-0 left-0 z-40 w-64 overflow-y-auto" />
 
     <div class="pl-64 h-full">
-        <div class="p-8 h-full">
+        <div class="{{ $usePadding ? 'p-8' : '' }} h-full">
             @if ($errors->any())
                 <div id="error-toast-container"
                     class="fixed top-4 left-1/2 z-50 flex w-full max-w-md -translate-x-1/2 flex-col gap-2 px-4"
