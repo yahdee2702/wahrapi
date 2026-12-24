@@ -1,4 +1,4 @@
-<x-layout>
+<x-layout title="Selesai — WAhRapi">
     <main class="flex-1 overflow-y-auto p-8">
         <div class="mb-6">
             <h1 class="text-h1 text-text-primary">Hubungkan WhatsApp</h1>

@@ -1,4 +1,4 @@
-<x-layout>
+<x-layout title="Koneksi — WAhRapi">
     <div class="w-full flex justify-between">
         <div>
             <h1 class="text-h1 text-text-primary">Koneksi WhatsApp</h1>

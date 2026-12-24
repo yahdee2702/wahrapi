@@ -1,4 +1,4 @@
-<x-layout>
+<x-layout title="Edit Koneksi — WAhRapi">
     <main class="flex flex-col h-full">
         <div class="w-full flex justify-between">
             <div>

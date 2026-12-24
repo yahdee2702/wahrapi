@@ -1,4 +1,4 @@
-<x-layout>
+<x-layout title="Scan QR — WAhRapi">
     <div class="mb-6">
         <h1 class="text-h1 text-text-primary">Hubungkan WhatsApp</h1>
         <p class="mt-1 text-body text-text-muted">
