@@ -37,9 +37,11 @@ class TaskDetectionService
      */
     public function detect(Message $message, array $attachments = [], array $context = []): array
     {
-        $text = $this->combineText($message, $attachments, $context);
+        // Skor dihitung dari pesan itu sendiri dulu (isi + lampiran),
+        // baru konteks dipakai sebagai penguat — bukan pencampur teks.
+        $primaryText = $this->combineText($message, $attachments, []);
 
-        $keywordScore = $this->keywordScore($text);
+        $keywordScore = $this->keywordScore($primaryText);
 
         if ($keywordScore > 0) {
             return [
@@ -49,7 +51,7 @@ class TaskDetectionService
             ];
         }
 
-        $semanticScore = $this->semanticScore($text);
+        $semanticScore = $this->semanticScore($primaryText);
 
         if ($semanticScore >= self::SEMANTIC_THRESHOLD) {
             return [
@@ -59,10 +61,19 @@ class TaskDetectionService
             ];
         }
 
+        // Konteks hanya menambah sedikit kepercayaan bila pesan utama nyaris tugas.
+        if ($semanticScore >= self::SEMANTIC_THRESHOLD - 0.1 && $this->contextHasTaskSignal($context)) {
+            return [
+                'isTask' => true,
+                'score' => $semanticScore + 0.1,
+                'reason' => 'Pesan mendekati tugas dan konteks sekitarnya berisi tugas.',
+            ];
+        }
+
         return [
             'isTask' => false,
             'score' => $semanticScore,
-            'reason' => 'Tidak ada penanda tugas pada pesan, file, maupun konteksnya.',
+            'reason' => 'Tidak ada penanda tugas pada pesan atau lampirannya.',
         ];
     }
 
@@ -128,6 +139,23 @@ class TaskDetectionService
         $base = $found / $wordCount;
 
         return $found >= 2 ? min(1.0, $base + 0.4) : $base + 0.2;
+    }
+
+    /**
+     * Konteks dianggap berisi sinyal tugas bila minimal satu pesan konteks
+     * mengandung kata kunci tugas (tidak dicampur ke teks utama).
+     *
+     * @param  list<Message>  $context
+     */
+    protected function contextHasTaskSignal(array $context): bool
+    {
+        foreach ($context as $contextMessage) {
+            if ($this->keywordScore((string) $contextMessage->body) > 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

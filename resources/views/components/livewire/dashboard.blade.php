@@ -4,6 +4,7 @@ use App\Models\Attachment;
 use App\Models\Chat;
 use App\Models\Message;
 use App\Models\Task;
+use App\Models\Link;
 use App\Models\WhatsappSession;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -119,6 +120,27 @@ new class extends Component {
             ->where('chat_id', $chatId)
             ->orderByDesc('sent_at')
             ->limit(20)
+            ->get();
+    }
+
+    /**
+     * Link pada chat yang terpilih untuk tab Link.
+     *
+     * @return Collection<int, Attachment>
+     */
+    #[Computed]
+    public function chatLinks(): Collection
+    {
+        $chatId = $this->selectedChat?->id;
+
+        if (! $chatId) {
+            return collect();
+        }
+
+        return Link::query()
+            ->where('user_id', Auth::id())
+            ->whereHas('message', fn (Builder $query) => $query->where('chat_id', $chatId))
+            ->orderByDesc('id')
             ->get();
     }
 
@@ -342,19 +364,9 @@ new class extends Component {
                 </section>
             @else
                 <section class="flex flex-col gap-2">
-                    @php
-                        $linkMessages = $this->chatMessages
-                            ->filter(fn ($msg) => !empty($msg->body) && preg_match('/\b(?:https?:\/\/|www\.)\S+/i', $msg->body))
-                            ->take(5);
-                    @endphp
-                    @forelse ($linkMessages as $message)
-                        @php
-                            preg_match('/\b(?:https?:\/\/|www\.)\S+/i', $message->body, $matches);
-                            $url = $matches[0] ?? $message->body;
-                        @endphp
-
+                    @forelse ($this->chatLinks as $link)
                         <x-file-list-item
-                            :name="$message->body"
+                            :name="$link->url"
                             :meta="$selectedChat->name"
                             icon="link"
                         />

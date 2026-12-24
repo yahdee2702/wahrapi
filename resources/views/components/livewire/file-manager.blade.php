@@ -2,6 +2,7 @@
 
 use App\Models\Attachment;
 use App\Models\Message;
+use App\Models\Link;
 use App\Models\WhatsappSession;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -186,14 +187,11 @@ new class extends Component {
      */
     private function linkQuery(): Builder
     {
-        return Message::query()
+        return Link::query()
+            ->join('messages', 'messages.id', '=', 'links.message_id')
             ->join('chats', 'chats.id', '=', 'messages.chat_id')
-            ->where('messages.user_id', Auth::id())
-            ->where(fn (Builder $query) => $query
-                ->where('messages.body', 'like', '%http://%')
-                ->orWhere('messages.body', 'like', '%https://%'))
-            ->when($this->session !== 'all', fn (Builder $query) => $query->where('chats.whatsapp_session_id', (int) $this->session))
-            ->withCasts(['sent_at' => 'datetime']);
+            ->where('links.user_id', Auth::id())
+            ->when($this->session !== 'all', fn (Builder $query) => $query->where('chats.whatsapp_session_id', (int) $this->session));
     }
 };
 ?>
