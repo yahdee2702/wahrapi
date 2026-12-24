@@ -36,13 +36,14 @@ class WahaWebhookController extends Controller
 
         if ($event == 'session.status') {
             $status = $request->input('payload.status');
+            $phoneNumber = $request->input('me.id');
 
             $session->update([
-                'waha_status' => lcfirst($status),
+                'waha_status' => strtolower($status),
             ]);
 
             if ($status == 'WORKING') {
-                $session->connect();
+                $session->connect($phoneNumber);
             } else if ($status == 'FAILED' || $status == 'SCAN_QR_CODE') {
                 $session->disconnect();
             } else {

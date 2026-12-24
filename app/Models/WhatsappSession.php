@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * @mixin Builder<WhatsappSession>
  */
-#[Fillable(['user_id', 'session_name', 'display_name', 'status', 'waha_status', 'current_step', 'secret_hash', 'connected_at', 'disconnected_at'])]
+#[Fillable(['user_id', 'session_name', 'display_name', 'status', 'waha_status', 'current_step', 'secret_hash', 'connected_phone', 'connected_at', 'disconnected_at'])]
 class WhatsappSession extends Model
 {
     use HasFactory;
@@ -35,11 +35,13 @@ class WhatsappSession extends Model
     /**
      * Menandai sesi sebagai terhubung dan mencatat waktu koneksi.
      *
+     * @param string|null $connectedPhone Nomor telepon WhatsApp yang terhubung (opsional, mempertahankan nilai lama jika kosong).
      * @return void
      */
-    public function connect(): void
+    public function connect(?string $connectedPhone = null): void
     {
         $this->update([
+            'connected_phone' => $connectedPhone ?: $this->connected_phone,
             'connected_at' => Date::now(),
             'status' => 'connected',
         ]);
@@ -57,6 +59,7 @@ class WhatsappSession extends Model
         }
 
         $this->update([
+            'connected_phone' => null,
             'connected_at' => null,
             'status' => 'disconnected',
         ]);

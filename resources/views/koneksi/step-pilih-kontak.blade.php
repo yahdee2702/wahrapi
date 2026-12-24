@@ -12,9 +12,19 @@
         <livewire:livewire.session-chats-select :session="$session"/>
 
         {{-- Aksi --}}
-        <div class="flex justify-end gap-3">
-            <x-button variant="secondary">Kembali</x-button>
-            <x-button>Lanjut</x-button>
+        <div class="flex justify-end gap-3" x-data>
+            <x-button
+                type="button"
+                variant="secondary"
+                x-on:click="postForRedirect('{{ route('koneksi.retreatStep', ['session' => $session->session_name ?: '', 'previous_step' => 1]) }}')">
+                Kembali
+            </x-button>
+
+            <x-button
+                type="button"
+                x-on:click="postForRedirect('{{ route('koneksi.proceedStep', ['session' => $session->session_name ?: '', 'next_step' => 3]) }}')">
+                Lanjut
+            </x-button>
         </div>
     </div>
 

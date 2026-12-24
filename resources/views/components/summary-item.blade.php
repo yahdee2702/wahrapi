@@ -12,9 +12,21 @@
         ->implode('');
 
     $priorityTones = [
-        'Rendah' => 'neutral',
-        'Sedang' => 'accent',
-        'Tinggi' => 'warning',
+        1 => 'neutral',
+        2 => 'accent',
+        3 => 'warning',
+    ];
+
+    $priorityTranslate = [
+        0 => 'Tidak terpilih',
+        1 => 'Rendah',
+        2 => 'Sedang',
+        3 => 'Tinggi',
+    ];
+
+    $typeTranslate = [
+        'contact' => 'Kontak',
+        'group' => 'Grup',
     ];
 @endphp
 
@@ -27,11 +39,11 @@
         {{ $name }}
     </span>
 
-    <x-badge :tone="$type === 'Grup' ? 'accent' : 'neutral'">
-        {{ $type }}
+    <x-badge :tone="$type === 'group' ? 'accent' : 'neutral'">
+        {{ $typeTranslate[$type] ?: 'Kontak' }}
     </x-badge>
 
     <x-badge :tone="$priorityTones[$priority] ?? 'neutral'">
-        {{ $priority }}
+        {{ $priorityTranslate[$priority] ?: 'Tidak Terpilih' }}
     </x-badge>
 </div>

@@ -1,10 +1,11 @@
 <?php
-
 use App\Models\Chat;
 use App\Models\WhatsappSession;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Livewire\Attributes\On;
+use App\Services\WhatsappSessionService;
 
 new class extends Component {
     use WithPagination;
@@ -13,11 +14,18 @@ new class extends Component {
     public string $search = '';
     public string $filter = 'all'; // 'all' | 'group' | 'contact'
     public array $selected = [];
+    public int $max_page = 10;
 
     public function mount(WhatsappSession $session): void
     {
         $this->session = $session;
         $this->selected = Chat::where('whatsapp_session_id', $this->session->id)->where('is_tracked', true)->pluck('id')->toArray();
+    }
+
+    #[On('synchronize-chats')]
+    public function synchronize(): void {
+        app(WhatsappSessionService::class)->syncChats($this->session, true);
+        $this->resetPage();
     }
 
     public function updatedSearch(): void
@@ -38,8 +46,10 @@ new class extends Component {
             ->where('whatsapp_session_id', $this->session->id)
             ->when($this->filter !== 'all', fn($q) => $q->where('type', $this->filter))
             ->when($this->search !== '', fn($q) => $q->where('name', 'like', "%{$this->search}%"))
+            ->orderBy('is_tracked', 'desc')
+            ->orderBy('priority', 'desc')
             ->orderBy('name')
-            ->paginate(10);
+            ->paginate($this->max_page);
     }
 
     public function updatePriority(int $chatId, int $priority): void
@@ -93,9 +103,9 @@ new class extends Component {
         <x-search wire:model.live.debounce.300ms="search" placeholder="Cari kontak atau grup…" class="w-80" />
 
         <div class="flex flex-wrap gap-2">
-            <x-filter-chip label="Semua" :active="$filter === 'all'" wire:click="setFilter('all')" />
-            <x-filter-chip label="Grup" :active="$filter === 'group'" wire:click="setFilter('group')" />
-            <x-filter-chip label="Kontak" :active="$filter === 'contact'" wire:click="setFilter('contact')" />
+            <x-filter-chip label="Semua" :active="$this->filter === 'all'" wire:click="setFilter('all')" />
+            <x-filter-chip label="Grup" :active="$this->filter === 'group'" wire:click="setFilter('group')" />
+            <x-filter-chip label="Kontak" :active="$this->filter === 'contact'" wire:click="setFilter('contact')" />
         </div>
     </div>
 
@@ -116,8 +126,13 @@ new class extends Component {
         }
     }" class="flex flex-col gap-2">
         @forelse ($this->chats as $chat)
-            <x-chat-list-item wire:key="chat-{{ $chat->id }}" :name="$chat->name" :type="$chat->type" :priority="$chat->priority"
-                :checked="in_array($chat->id, $selected)" on-priority-change="$wire.updatePriority({{ $chat->id }}, Number($event.detail))"
+            <x-chat-list-item
+                wire:key="chat-{{ $chat->id }}"
+                :name="$chat->name"
+                :type="$chat->type"
+                :priority="$chat->priority"
+                :checked="in_array($chat->id, $this->selected)"
+                on-priority-change="$wire.updatePriority({{ $chat->id }}, Number($event.detail))"
                 on-checked-change="queueToggle({{ $chat->id }}, $event.target.checked)" />
         @empty
             <div class="rounded-lg border border-border-default p-6 text-center text-body text-text-muted">

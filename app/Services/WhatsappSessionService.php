@@ -6,6 +6,7 @@ use App\Models\Chat;
 use App\Models\User;
 use App\Models\WhatsappSession;
 use App\Services\WahaClient;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
@@ -24,7 +25,7 @@ class WhatsappSessionService
     public function __construct(private WahaClient $wahaClient) {}
 
     /**
-     * Membuat sesi WhatsApp baru di database dan mendaftarkannya ke WAHA beserta konfigurasi webhook.
+     * Membuat sesi WhatsApp baru di database dan mendaftarkannya ke WAHA.
      *
      * @param User $user Pengguna pemilik sesi.
      * @return WhatsappSession|null
@@ -34,38 +35,16 @@ class WhatsappSessionService
     {
         $initials = $user->name ? Str::initials($user->name, true) : substr(uniqid(), -4);
         $sessionName = $initials . '-' . uniqid();
-        $secret_hash = Str::random(64);
+        $secretHash = Str::random(64);
         $session = WhatsappSession::create([
             'user_id' => Auth::id(),
             'session_name' => $sessionName,
             'display_name' => ucfirst($sessionName),
-            'secret_hash' => $secret_hash,
+            'secret_hash' => $secretHash,
         ]);
 
-        $webhookUrl = rtrim(config('waha.webhook_base'), '/')
-            . route('webhooks.waha', ['session' => $session->session_name], false);
-
         try {
-            $wahaRes = $this->wahaClient->createSession($sessionName, [
-                'webhooks' => [
-                    [
-                        'url' => $webhookUrl,
-                        'events' => [
-                            'session.status',
-                            'message',
-                            'message.revoked',
-                            'message.edited',
-                            'group.v2.update',
-                        ],
-                        'customHeaders' => [
-                            [
-                                'name' => 'X-Webhook-Secret',
-                                'value' => $secret_hash,
-                            ],
-                        ],
-                    ],
-                ],
-            ]);
+            $wahaRes = $this->createWahaSession($sessionName, $secretHash);
 
             if ($wahaRes->failed()) {
                 $session->delete();
@@ -78,6 +57,51 @@ class WhatsappSessionService
         }
 
         return $session;
+    }
+
+    /**
+     * Mendaftarkan sesi ke WAHA beserta konfigurasi webhook.
+     *
+     * @param string $sessionName Nama sesi yang didaftarkan
+     * @param string $secretHash Hash untuk header webhook; divalidasi ketika pesan dari webhook masuk
+     * @return Response
+     */
+    public function createWahaSession(string $sessionName, string $secretHash): Response {
+        $webhookUrl = rtrim(config('waha.webhook_base'), '/')
+            . route('webhooks.waha', ['session' => $sessionName], false);
+        return $this->wahaClient->createSession($sessionName, [
+            'webhooks' => [
+                [
+                    'url' => $webhookUrl,
+                    'events' => [
+                        'session.status',
+                        'message',
+                        'message.revoked',
+                        'message.edited',
+                        'group.v2.update',
+                    ],
+                    'customHeaders' => [
+                        [
+                            'name' => 'X-Webhook-Secret',
+                            'value' => $secretHash,
+                        ],
+                    ],
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * Menghapus sesi yang ada di WAHA agar bisa dipersiapkan kembali
+     *
+     * @param WhatsappSession $session Sesi yang ingin dihapus.
+     * @return void
+     * @throws \Exception Jika gagal menghapus dari daftar sesi WAHA atau ketika mendaftar ulang
+     */
+    public function resetSession(WhatsappSession $session): void {
+        $this->wahaClient->deleteSession($session->session_name);
+        $this->createWahaSession($session->session_name, $session->secret_hash);
+        $session->disconnect();
     }
 
     /**
@@ -154,8 +178,8 @@ class WhatsappSessionService
      */
     public function canProceedToStep(WhatsappSession $session, int $nextStep): void
     {
-        $current_step = $session->current_step;
-        if ($current_step == 1 && $nextStep == 2) {
+        $currentStep = $session->current_step;
+        if ($currentStep == 1 && $nextStep == 2) {
             // Verifikasi step 1 - Cek jika sudah konek
             $wahaRes = $this->wahaClient->getSession($session->session_name);
             $status = $wahaRes->json('status');
@@ -164,23 +188,68 @@ class WhatsappSessionService
                 $this->restartSessionFromStatus($session, $status);
                 throw new \Exception('Tidak dapat melanjutkan ke step 2');
             }
-        } elseif ($current_step == 2 && $nextStep == 3) {
+
+            return;
+        } elseif ($currentStep == 2 && $nextStep == 3) {
             // Verifikasi step 2 - Cek sudah ada 1 percakapan yang ditracking
             $tracked_chats = Chat::where('whatsapp_session_id', $session->id)
-                ->where('is_tracked', true)
-                ->where('priority', '>', '0')
+                ->tracked()
                 ->exists();
 
-            if ($tracked_chats) {
+            if (!$tracked_chats) {
                 throw new \Exception('Tidak dapat melanjutkan ke step 3');
             }
+
+            return;
         } else if ($nextStep == 4) {
             // Verifikasi step 3 - Cek jika step sebelumnya sudah dilakukan
-            if ($current_step != 3) {
+            if ($currentStep != 3) {
                 throw new \Exception('Tidak dapat menyelesaikan step jika step sebelumnya belum selesai');
             } else {
                 return;
             }
+        }
+
+        throw new \Exception("Step tidak valid: {$currentStep} {$nextStep}");
+    }
+
+    /**
+     * Memvalidasi lalu memindahkan sesi ke langkah (step) sebelumnya.
+     *
+     * @param WhatsappSession $session Model sesi WhatsApp.
+     * @param int $previousStep Nomor langkah tujuan.
+     * @return void
+     * @throws \Exception Jika syarat perpindahan step tidak terpenuhi.
+     */
+    public function retreatToStep(WhatsappSession $session, int $previousStep): void
+    {
+        $this->canRetreatToStep($session, $previousStep);
+        $session->current_step = $previousStep;
+        $session->save();
+    }
+
+    /**
+     * Memeriksa apakah sesi memenuhi syarat untuk kembali ke langkah sebelumnya.
+     *
+     * @param WhatsappSession $session Model sesi WhatsApp.
+     * @param int $previousStep Nomor langkah tujuan.
+     * @return void
+     * @throws \Exception Jika validasi langkah gagal atau step tidak valid.
+     */
+    public function canRetreatToStep(WhatsappSession $session, int $previousStep): void
+    {
+        $current_step = $session->current_step;
+        if ($current_step == 2 && $previousStep == 1) {
+            try {
+                $this->resetSession($session);
+                $session->current_step = 1;
+                $session->save();
+            } catch (\Exception $_) {
+                throw new \Exception('Tidak dapat mundur ke step 1');
+            }
+            return;
+        } elseif ($current_step == 3 && $previousStep == 2) {
+            return;
         }
 
         throw new \Exception("Step tidak valid");
@@ -206,7 +275,7 @@ class WhatsappSessionService
             ->whereNull('completed_at')
             ->count();
 
-        if (count($sessions) > 0 && $incomplete_sessions == 0) {
+        if (count($sessions) > 0 || $incomplete_sessions == 0) {
             return null;
         }
 
@@ -223,7 +292,7 @@ class WhatsappSessionService
     public function redirectRouteByStep(WhatsappSession $session, int $expectedStep): ?string
     {
         $currentStep = $session->current_step;
-        if ($currentStep != 1 && $session->status != 'connected' || $session->connected_at) {
+        if ($currentStep != 1 && ($session->status != 'connected' || !$session->connected_at)) {
             return null;
         }
 
