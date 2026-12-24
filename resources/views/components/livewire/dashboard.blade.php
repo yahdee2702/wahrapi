@@ -1,0 +1,374 @@
+<?php
+
+use App\Models\Attachment;
+use App\Models\Chat;
+use App\Models\Message;
+use App\Models\Task;
+use App\Models\WhatsappSession;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Number;
+use Illuminate\Support\Facades\Auth;
+use Livewire\Attributes\Computed;
+use Livewire\Attributes\Url;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+new class extends Component {
+    use WithPagination;
+
+    #[Url(except: '')]
+    public string $search = '';
+
+    #[Url(as: 'akun', except: 'all')]
+    public string $session = 'all';
+
+    public string $priorityFilter = 'all'; // all | high | medium | low
+
+    public string $infoTab = 'media'; // media | dokumen | link
+
+    /**
+     * @return Collection<int, WhatsappSession>
+     */
+    #[Computed]
+    public function sessions(): Collection
+    {
+        return WhatsappSession::query()
+            ->where('user_id', Auth::id())
+            ->orderBy('display_name')
+            ->get();
+    }
+
+    /**
+     * Chat yang sedang dipilih, dipakai panel percakapan dan info chat.
+     *
+     * @return Collection<int, Chat>
+     */
+    #[Computed]
+    public function chats(): Collection
+    {
+        return Chat::query()
+            ->where('user_id', Auth::id())
+            ->where('is_tracked', true)
+            ->when($this->session !== 'all', fn (Builder $query) => $query->where('whatsapp_session_id', (int) $this->session))
+            ->when($this->search !== '', fn (Builder $query) => $query->where('name', 'like', "%{$this->search}%"))
+            ->when($this->priorityFilter !== 'all', fn (Builder $query) => $query->where('priority', $this->priorityValue()))
+            ->orderBy('name')
+            ->get();
+    }
+
+    /**
+     * Pesan pada chat yang terpilih, dibatasi per halaman.
+     *
+     * @return LengthAwarePaginator<int, Message>
+     */
+    #[Computed]
+    public function messages(): LengthAwarePaginator
+    {
+        $chatId = $this->selectedChat?->id;
+
+        if (! $chatId) {
+            return Message::query()->paginate(30, ['*'], 'messages')->newCollection([]);
+        }
+
+        return Message::query()
+            ->where('chat_id', $chatId)
+            ->orderBy('sent_at')
+            ->orderByDesc('id')
+            ->paginate(30, ['*'], 'messages');
+    }
+
+    /**
+     * Lampiran pada chat yang terpilih untuk tab Dokumen dan Link.
+     *
+     * @return Collection<int, Attachment>
+     */
+    #[Computed]
+    public function chatAttachments(): Collection
+    {
+        $chatId = $this->selectedChat?->id;
+
+        if (! $chatId) {
+            return collect();
+        }
+
+        return Attachment::query()
+            ->where('user_id', Auth::id())
+            ->whereHas('message', fn (Builder $query) => $query->where('chat_id', $chatId))
+            ->orderByDesc('id')
+            ->get();
+    }
+
+    /**
+     * Pesan pada chat terpilih untuk tab Link di panel info.
+     *
+     * @return Collection<int, Message>
+     */
+    #[Computed]
+    public function chatMessages(): Collection
+    {
+        $chatId = $this->selectedChat?->id;
+
+        if (! $chatId) {
+            return collect();
+        }
+
+        return Message::query()
+            ->where('chat_id', $chatId)
+            ->orderByDesc('sent_at')
+            ->limit(20)
+            ->get();
+    }
+
+    /**
+     * Deadline terdekat dari tugas yang belum selesai.
+     *
+     * @return Collection<int, Task>
+     */
+    #[Computed]
+    public function nearestDeadlines(): Collection
+    {
+        return Task::query()
+            ->where('user_id', Auth::id())
+            ->where('status', '!=', Task::STATUS_DONE)
+            ->whereNotNull('due_at')
+            ->orderBy('due_at')
+            ->limit(3)
+            ->get();
+    }
+
+    public ?Chat $selectedChat = null;
+
+    public function selectChat(int $chatId): void
+    {
+        $this->selectedChat = Chat::query()
+            ->where('user_id', Auth::id())
+            ->findOrFail($chatId);
+
+        $this->resetPage('messages');
+    }
+
+    public function setSession(string $session): void
+    {
+        $this->session = $session;
+        $this->selectedChat = null;
+        $this->resetPage('messages');
+    }
+
+    public function setPriorityFilter(string $filter): void
+    {
+        $this->priorityFilter = in_array($filter, ['all', 'high', 'medium', 'low'], true) ? $filter : 'all';
+        $this->selectedChat = null;
+        $this->resetPage('messages');
+    }
+
+    public function setInfoTab(string $tab): void
+    {
+        $this->infoTab = in_array($tab, ['media', 'dokumen', 'link'], true) ? $tab : 'media';
+    }
+
+    private function priorityValue(): int
+    {
+        return match ($this->priorityFilter) {
+            'high' => 3,
+            'medium' => 2,
+            'low' => 1,
+            default => 0,
+        };
+    }
+
+    public function formatSize(int $bytes): string
+    {
+        return Number::withLocale('id', fn () => Number::fileSize($bytes, maxPrecision: 1));
+    }
+
+    public function formatReceivedAt(Carbon $date): string
+    {
+        $date = $date->copy()->locale('id');
+
+        return match (true) {
+            $date->isToday() => 'Hari ini, '.$date->format('H.i'),
+            $date->isYesterday() => 'Kemarin, '.$date->format('H.i'),
+            $date->isCurrentYear() => $date->translatedFormat('j M'),
+            default => $date->translatedFormat('j M Y'),
+        };
+    }
+};
+?>
+
+@php
+    $activeSession = $this->sessions->firstWhere('id', (int) $session) ?? $this->sessions->first();
+    $chatTabs = [
+        'media' => ['label' => 'Media', 'icon' => 'image'],
+        'dokumen' => ['label' => 'Dokumen', 'icon' => 'file'],
+        'link' => ['label' => 'Link', 'icon' => 'link'],
+    ];
+@endphp
+
+<div class="flex h-full">
+    {{-- Kolom kiri: daftar chat --}}
+    <div class="flex w-96 shrink-0 flex-col gap-4 bg-bg-surface border-r border-border-default p-4">
+        @if ($this->sessions->isNotEmpty())
+            <x-account-switcher
+                :session-name="$activeSession->session_name ?? ''"
+                :display-name="$activeSession->display_name ?? 'Akun WhatsApp'"
+                :status="$activeSession->status ?? 'disconnected'"
+                :options="$this->sessions->map(fn ($s) => ['id' => (string) $s->id, 'label' => $s->display_name])->all()"
+            />
+        @endif
+
+        <x-search wire:model.live.debounce.300ms="search" placeholder="Cari chat…" />
+
+        <div class="flex flex-wrap gap-2">
+            <x-filter-chip label="Semua" :active="$priorityFilter === 'all'" wire:click="setPriorityFilter('all')" />
+            <x-filter-chip label="Tinggi" :active="$priorityFilter === 'high'" wire:click="setPriorityFilter('high')" />
+            <x-filter-chip label="Sedang" :active="$priorityFilter === 'medium'" wire:click="setPriorityFilter('medium')" />
+            <x-filter-chip label="Rendah" :active="$priorityFilter === 'low'" wire:click="setPriorityFilter('low')" />
+        </div>
+
+        <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
+            @forelse ($this->chats as $chat)
+                <button type="button" wire:click="selectChat({{ $chat->id }})"
+                    @class([
+                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring hover:bg-bg-hover',
+                        'bg-bg-raised' => $selectedChat?->id === $chat->id,
+                        'bg-bg-surface' => $selectedChat?->id !== $chat->id,
+                    ])>
+                    <x-default-avatar :name="$chat->name" />
+                    <span class="min-w-0 flex-1">
+                        <span class="block truncate text-body font-medium text-text-primary">{{ $chat->name }}</span>
+                        <span class="block text-caption text-text-muted">
+                            {{ $chat->type === 'group' ? 'Grup' : 'Kontak' }} ·
+                            {{ ['Rendah', 'Sedang', 'Tinggi'][$chat->priority - 1] ?? 'Tanpa prioritas' }}
+                        </span>
+                    </span>
+                </button>
+            @empty
+                <div class="flex flex-col items-center gap-3 rounded-lg border border-border-default bg-bg-surface p-6 text-center">
+                    <p class="text-body font-medium text-text-primary">Belum ada chat yang dilacak</p>
+                    <p class="text-body text-text-muted">Pilih chat saat menghubungkan akun WhatsApp agar muncul di sini.</p>
+                    <a href="{{ route('koneksi.index') }}"><x-button icon="plus" tabindex="-1">Hubungkan Akun</x-button></a>
+                </div>
+            @endforelse
+        </div>
+    </div>
+
+    {{-- Kolom tengah: percakapan --}}
+    <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+        @if ($selectedChat)
+            <div class="flex items-center gap-3 border-b border-border-default p-4">
+                <x-default-avatar :name="$selectedChat->name" class="size-10" />
+                <div class="min-w-0 flex-1">
+                    <p class="truncate text-body font-medium text-text-primary">{{ $selectedChat->name }}</p>
+                    <p class="text-caption text-text-muted">{{ $selectedChat->type === 'group' ? 'Grup' : 'Kontak' }}</p>
+                </div>
+                <x-icon-button variant="ghost" aria-label="Opsi chat">
+                    <x-icons.more class="size-4" />
+                </x-icon-button>
+            </div>
+
+            <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-4">
+                @forelse ($this->messages as $message)
+                    <x-chat-bubble :sender="$message->sender_name ?: 'Kontak'" :time="$this->formatReceivedAt($message->sent_at)">
+                        @if ($message->body)
+                            <p class="text-body text-text-primary">{{ $message->body }}</p>
+                        @endif
+                        @foreach ($message->attachments as $attachment)
+                            <x-file-list-item
+                                :name="$attachment->filename"
+                                :meta="$attachment->size !== null ? $this->formatSize($attachment->size) : null"
+                                :icon="$attachment->isImage() ? 'image' : 'file'"
+                                :href="$attachment->path ? route('file.show', $attachment) : null"
+                            />
+                        @endforeach
+                    </x-chat-bubble>
+                @empty
+                    <p class="text-body text-text-muted">Belum ada pesan tersimpan di chat ini.</p>
+                @endforelse
+            </div>
+
+            @if ($this->messages->hasPages())
+                {{ $this->messages->links() }}
+            @endif
+
+            <x-readonly-bar class="m-4" />
+        @else
+            <div class="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 text-center">
+                <x-icons.message class="size-8 text-text-muted" />
+                <p class="text-body font-medium text-text-primary">Pilih chat di sebelah kiri</p>
+                <p class="text-body text-text-muted">Pesan dari chat yang dilacak akan tampil di sini.</p>
+            </div>
+        @endif
+    </div>
+
+    {{-- Kolom kanan: info chat --}}
+    <div class="flex w-72 shrink-0 flex-col gap-4 border-l border-border-default p-4 overflow-y-auto">
+        <h2 class="text-h3 font-semibold text-text-primary">Info chat</h2>
+
+        <div class="flex gap-3" role="tablist" aria-label="Jenis lampiran">
+            @foreach ($chatTabs as $tab => $meta)
+                <x-tab :label="$meta['label']" :active="$infoTab === $tab" wire:click="setInfoTab('{{ $tab }}')" />
+            @endforeach
+        </div>
+
+        @if ($selectedChat)
+            @if ($infoTab === 'media')
+                <section class="flex flex-col gap-2">
+                    @forelse ($this->chatAttachments->filter(fn ($attachment) => $attachment->isImage())->take(5) as $attachment)
+                        <x-file-list-item
+                            :name="$attachment->filename"
+                            :meta="$attachment->size !== null ? $this->formatSize($attachment->size) : null"
+                            icon="image"
+                            :href="$attachment->path ? route('file.show', $attachment) : null"
+                        />
+                    @empty
+                        <p class="text-caption text-text-muted">Belum ada media di chat ini.</p>
+                    @endforelse
+                </section>
+            @elseif ($infoTab === 'dokumen')
+                <section class="flex flex-col gap-2">
+                    @forelse ($this->chatAttachments->where(fn ($attachment) => ! $attachment->isImage())->take(5) as $attachment)
+                        <x-file-list-item
+                            :name="$attachment->filename"
+                            :meta="$attachment->size !== null ? $this->formatSize($attachment->size) : null"
+                            icon="file"
+                            :href="$attachment->path ? route('file.show', $attachment) : null"
+                        />
+                    @empty
+                        <p class="text-caption text-text-muted">Belum ada dokumen di chat ini.</p>
+                    @endforelse
+                </section>
+            @else
+                <section class="flex flex-col gap-2">
+                    @forelse ($this->chatMessages->whereNotNull('body')->take(5) as $message)
+                        <x-file-list-item
+                            :name="$message->body"
+                            :meta="$selectedChat->name"
+                            icon="link"
+                        />
+                    @empty
+                        <p class="text-caption text-text-muted">Belum ada link di chat ini.</p>
+                    @endforelse
+                </section>
+            @endif
+
+            <section class="flex flex-col gap-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-h3 font-semibold text-text-primary">Deadline terdekat</h3>
+                    <a href="{{ route('tugas.index') }}" class="text-label font-medium text-text-link hover:underline">Lihat semua</a>
+                </div>
+                @forelse ($this->nearestDeadlines as $task)
+                    <x-deadline-card :title="$task->title" :schedule="$task->formattedNearestDeadline() ?? ''" :overdue="$task->isOverdue()" />
+                @empty
+                    <p class="text-caption text-text-muted">Belum ada deadline aktif.</p>
+                @endforelse
+            </section>
+        @else
+            <div class="flex flex-1 flex-col items-center justify-center gap-2 text-center">
+                <p class="text-body text-text-muted">Pilih chat untuk melihat detailnya.</p>
+            </div>
+        @endif
+    </div>
+</div>
