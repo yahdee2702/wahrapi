@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Number;
+use Illuminate\Support\Facades\Auth;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -56,7 +57,7 @@ new class extends Component {
     #[Computed]
     public function sessions(): Collection
     {
-        return WhatsappSession::where('user_id', auth()->id())->orderBy('created_at')->get();
+        return WhatsappSession::where('user_id', Auth::id())->orderBy('created_at')->get();
     }
 
     /**
@@ -162,7 +163,7 @@ new class extends Component {
         return Attachment::query()
             ->join('messages', 'messages.id', '=', 'attachments.message_id')
             ->join('chats', 'chats.id', '=', 'messages.chat_id')
-            ->where('attachments.user_id', auth()->id())
+            ->where('attachments.user_id', Auth::id())
             ->when($this->session !== 'all', fn (Builder $query) => $query->where('chats.whatsapp_session_id', (int) $this->session));
     }
 
@@ -187,7 +188,7 @@ new class extends Component {
     {
         return Message::query()
             ->join('chats', 'chats.id', '=', 'messages.chat_id')
-            ->where('messages.user_id', auth()->id())
+            ->where('messages.user_id', Auth::id())
             ->where(fn (Builder $query) => $query
                 ->where('messages.body', 'like', '%http://%')
                 ->orWhere('messages.body', 'like', '%https://%'))

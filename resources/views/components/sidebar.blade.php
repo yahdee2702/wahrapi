@@ -1,3 +1,7 @@
+@props([
+    'footer' => '',
+])
+
 @php
     $navItems =  [
         ['label' => 'Chat', 'icon' => 'message', 'route' => '/', 'active' => request()->routeIs("dashboard.*")],
@@ -26,9 +30,9 @@
             </a>
         @endforeach
     </nav>
-    @if (isset($footer) || auth()->check())
+    @if (isset($footer) || Auth::check())
         <div class="mt-auto flex flex-col gap-2">
-            {{ $footer ?? '' }}
+            {{ $footer }}
 
             @auth
                 <form method="POST" action="{{ route('logout') }}">

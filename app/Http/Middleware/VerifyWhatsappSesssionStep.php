@@ -4,6 +4,7 @@ namespace App\Http\Middleware;
 
 use App\Models\WhatsappSession;
 use App\Services\WhatsappSessionService;
+use Illuminate\Support\Facades\Auth;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -22,7 +23,7 @@ class VerifyWhatsappSesssionStep
     public function handle(Request $request, Closure $next): Response
     {
         $session = $request->route('session');
-        $user = auth()->user();
+        $user = Auth::user();
 
         if ($session && $session instanceof WhatsappSession) {
             $routeName = $request->route()?->getName();

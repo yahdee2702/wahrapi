@@ -4,6 +4,7 @@ use App\Models\Task;
 use App\Models\WhatsappSession;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Component;
@@ -49,7 +50,7 @@ new class extends Component
     public function sessions(): Collection
     {
         return WhatsappSession::query()
-            ->where('user_id', auth()->id())
+            ->where('user_id', Auth::id())
             ->orderBy('display_name')
             ->get();
     }
@@ -61,7 +62,7 @@ new class extends Component
     public function nearestDeadlines(): Collection
     {
         return Task::query()
-            ->where('user_id', auth()->id())
+            ->where('user_id', Auth::id())
             ->where('status', '!=', Task::STATUS_DONE)
             ->whereNotNull('due_at')
             ->orderBy('due_at')
@@ -79,7 +80,7 @@ new class extends Component
 
         return Task::query()
             ->with(['message.chat', 'whatsappSession'])
-            ->where('user_id', auth()->id())
+            ->where('user_id', Auth::id())
             ->when($term !== '', function ($query) use ($term) {
                 $like = '%'.$term.'%';
                 $query->where(function ($sub) use ($like) {
@@ -172,7 +173,7 @@ new class extends Component
     {
         $task = Task::query()
             ->with('message.chat')
-            ->where('user_id', auth()->id())
+            ->where('user_id', Auth::id())
             ->findOrFail($taskId);
 
         $this->resetErrorBag();
@@ -200,7 +201,7 @@ new class extends Component
                 'formSourceLabel' => ['nullable', 'string', 'max:255'],
                 'formSessionId' => [
                     'nullable',
-                    Rule::exists('whatsapp_sessions', 'id')->where('user_id', auth()->id()),
+                    Rule::exists('whatsapp_sessions', 'id')->where('user_id', Auth::id()),
                 ],
                 'formFromLecturer' => ['boolean'],
             ],
@@ -220,7 +221,7 @@ new class extends Component
 
         if ($this->editingTaskId !== null) {
             $task = Task::query()
-                ->where('user_id', auth()->id())
+                ->where('user_id', Auth::id())
                 ->findOrFail($this->editingTaskId);
 
             $wasDone = $task->columnStatus() === Task::STATUS_DONE;
@@ -245,12 +246,12 @@ new class extends Component
             $this->showToast('Tugas berhasil diperbarui');
         } else {
             $nextPosition = (int) Task::query()
-                ->where('user_id', auth()->id())
+                ->where('user_id', Auth::id())
                 ->whereIn('status', $this->statusesForColumn($validated['formStatus']))
                 ->max('position') + 1;
 
             Task::create([
-                'user_id' => auth()->id(),
+                'user_id' => Auth::id(),
                 'message_id' => null,
                 'whatsapp_session_id' => $sessionId,
                 'title' => trim($validated['formTitle']),
@@ -279,7 +280,7 @@ new class extends Component
         }
 
         $task = Task::query()
-            ->where('user_id', auth()->id())
+            ->where('user_id', Auth::id())
             ->findOrFail((int) $item);
 
         DB::transaction(function () use ($task, $position, $targetStatus) {
@@ -292,7 +293,7 @@ new class extends Component
             ]);
 
             $siblings = Task::query()
-                ->where('user_id', auth()->id())
+                ->where('user_id', Auth::id())
                 ->whereIn('status', $this->statusesForColumn($targetStatus))
                 ->where('id', '!=', $task->id)
                 ->orderBy('position')
@@ -318,7 +319,7 @@ new class extends Component
     public function confirmDetectedTask(int $taskId): void
     {
         $task = Task::query()
-            ->where('user_id', auth()->id())
+            ->where('user_id', Auth::id())
             ->findOrFail($taskId);
 
         $task->update([
@@ -333,7 +334,7 @@ new class extends Component
     public function confirmDelete(int $taskId): void
     {
         $task = Task::query()
-            ->where('user_id', auth()->id())
+            ->where('user_id', Auth::id())
             ->findOrFail($taskId);
 
         $this->deletingTaskId = $task->id;
@@ -348,7 +349,7 @@ new class extends Component
         }
 
         $task = Task::query()
-            ->where('user_id', auth()->id())
+            ->where('user_id', Auth::id())
             ->findOrFail($this->deletingTaskId);
 
         $task->delete();

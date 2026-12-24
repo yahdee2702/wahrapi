@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\WhatsappSession;
 use App\Services\WahaClient;
 use App\Services\WhatsappSessionService;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 class WhatsappConnectionController extends Controller
@@ -17,7 +18,7 @@ class WhatsappConnectionController extends Controller
 
     public function index()
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         $sessions = WhatsappSession::where('user_id', $user->id)->get();
 
@@ -26,7 +27,7 @@ class WhatsappConnectionController extends Controller
 
     public function create()
     {
-        $user = auth()->user();
+        $user = Auth::user();
         $session = WhatsappSession::where('user_id', $user->id)
             ->where('current_step', 1)
             ->whereNull('completed_at')
@@ -42,15 +43,15 @@ class WhatsappConnectionController extends Controller
 
     public function indexStep1(WhatsappSession $session)
     {
-        $user = auth()->user();
+        $user = Auth::user();
 
         try {
             $this->whatsappSessionService->prepareSession($session);
         } catch (HttpException $e) {
             $session->delete();
-            return view('koneksi.step-qr')->withErrors(['waha' => $e->getMessage()]);
+            return view('koneksi.step-qr');
         } catch (\Exception $e) {
-            return view('koneksi.step-qr')->withErrors(['waha' => $e->getMessage()]);
+            return view('koneksi.step-qr');
         }
 
         return view('koneksi.step-qr', compact('session'));

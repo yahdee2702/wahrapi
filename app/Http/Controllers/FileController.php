@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\Attachment;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -44,7 +45,7 @@ class FileController extends Controller
             'ids.*' => ['integer'],
         ]);
 
-        $attachments = Attachment::where('user_id', auth()->id())
+        $attachments = Attachment::where('user_id', Auth::id())
             ->whereIn('id', $validated['ids'])
             ->whereNotNull('path')
             ->get()
@@ -76,7 +77,7 @@ class FileController extends Controller
      */
     private function ensureFileExists(Attachment $attachment): void
     {
-        abort_unless($attachment->user_id === auth()->id(), 404);
+        abort_unless($attachment->user_id === Auth::id(), 404);
         abort_unless(
             $attachment->path && Storage::disk($attachment->disk)->exists($attachment->path),
             404,
