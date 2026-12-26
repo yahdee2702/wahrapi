@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\FileController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TaskController;
 use App\Http\Controllers\WahaWebhookController;
 use App\Http\Controllers\WhatsappConnectionController;
@@ -61,6 +62,10 @@ Route::controller(FileController::class)
 Route::get('/tugas', [TaskController::class, 'index'])
     ->middleware(['auth'])
     ->name('tugas.index');
+
+Route::get('/pengaturan', [SettingsController::class, 'index'])
+    ->middleware(['auth'])
+    ->name('pengaturan.index');
 
 Route::get('/komponen', function () {
     return view('komponen');
