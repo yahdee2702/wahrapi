@@ -8,6 +8,7 @@
         ['label' => 'File', 'icon' => 'file', 'route' => '/file', 'active' => request()->routeIs("file.*")],
         ['label' => 'Tugas', 'icon' => 'tasks', 'route' => route('tugas.index'), 'active' => request()->routeIs('tugas.*')],
         ['label' => 'Koneksi', 'icon' => 'smartphone', 'route' => route('koneksi.index'), 'active' => request()->routeIs('koneksi.*')],
+        ['label' => 'Pengaturan', 'icon' => 'settings', 'route' => route('pengaturan.index'), 'active' => request()->routeIs('pengaturan.*')],
     ];
 @endphp
 

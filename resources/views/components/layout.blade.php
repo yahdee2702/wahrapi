@@ -17,6 +17,8 @@
 </head>
 
 <body class="bg-bg-canvas text-text-secondary h-screen">
+    <div id="realtime-notifications" data-connection-url="{{ route('koneksi.index') }}" class="fixed right-4 top-4 z-50 flex w-full max-w-sm flex-col gap-2" aria-live="polite"></div>
+
     <x-sidebar class="fixed inset-y-0 left-0 z-40 w-64 overflow-y-auto" />
 
     <div class="pl-64 h-full">
@@ -56,6 +58,9 @@
     </div>
 
     @livewireScripts
+    @auth
+        <script>window.wahrapiUserId = @js((string) auth()->id());</script>
+    @endauth
 </body>
 
 </html>

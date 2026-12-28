@@ -22,8 +22,7 @@ class WahaMessageService
         private WahaClient $wahaClient,
         private TaskDetectionService $taskDetection,
         private EmbeddingService $embeddings,
-    ) {
-    }
+    ) {}
 
     /**
      * Simpan satu event `message` dari WAHA. Idempoten lewat whatsapp_id unik.
@@ -39,7 +38,7 @@ class WahaMessageService
 
         // Chat baru (belum dilacak) tetap dikembalikan agar pengguna bisa
         // memilihnya, tapi pesannya belum disimpan.
-        if (!$chat || !$chat->is_tracked || $chat->priority <= 0 || $whatsappId === '') {
+        if (! $chat || ! $chat->is_tracked || $chat->priority <= 0 || $whatsappId === '') {
             return ['message' => null, 'chat' => $chat, 'skipped' => true];
         }
 
@@ -58,8 +57,13 @@ class WahaMessageService
 
         if ($message->wasRecentlyCreated) {
             $this->storeLinks($message, $payload);
-            $this->storeAttachments($message, $payload);
-            $this->detectTask($message, $chat);
+
+            $user = $session->user;
+            $this->storeAttachments($message, $payload, (bool) ($user?->auto_download_media ?? true));
+
+            if ($user?->auto_detect_tasks ?? true) {
+                $this->detectTask($message, $chat);
+            }
         }
 
         return ['message' => $message, 'chat' => $chat, 'skipped' => false];
@@ -70,7 +74,7 @@ class WahaMessageService
      */
     protected function resolveChat(WhatsappSession $session, array $payload): ?Chat
     {
-        $chatId = (string) ($payload['_data']['id']['remote'] ?: $payload['_data']['from'] ?: '');
+        $chatId = (string) ($payload['_data']['id']['remote'] ?? $payload['_data']['chat']['_serialized'] ?? $payload['_data']['from'] ?? $payload['from'] ?? '');
 
         if ($chatId === '') {
             return null;
@@ -84,28 +88,29 @@ class WahaMessageService
     }
 
     /**
-     * Unduh media WAHA ke storage lokal dan catat sebagai attachments.
+     * Catat metadata lampiran; unduh isi file hanya bila pengguna mengizinkan.
      *
-     * @param  list<array<string, mixed>>  $payload Payload WAHA.
+     * @param  array<string, mixed>  $payload
      */
-    protected function storeAttachments(Message $message, array $payload): void
+    protected function storeAttachments(Message $message, array $payload, bool $autoDownloadMedia): void
     {
-        $media = $payload['media'];
+        $media = $payload['media'] ?? null;
 
-        $filename = $media['filename'] ?? 'media-' . Str::random(8);
-        $url = $media['url'] ?? '';
-
-        if ($url === '') {
+        if (! is_array($media)) {
             return;
         }
 
-        $path = $this->downloadMedia($message, $filename, $url);
+        $filename = (string) ($media['filename'] ?? 'media-'.Str::random(8));
+        $url = (string) ($media['url'] ?? '');
+        $path = $autoDownloadMedia && $url !== ''
+            ? $this->downloadMedia($message, $filename, $url)
+            : null;
 
         Attachment::firstOrCreate(
             ['message_id' => $message->id, 'filename' => $filename],
             [
                 'user_id' => $message->user_id,
-                'mime_type' => $media['mimetype'] ?: $payload['_data']['mimetype'] ?? null,
+                'mime_type' => $media['mimetype'] ?? $payload['_data']['mimetype'] ?? null,
                 'size' => isset($payload['_data']['size']) ? (int) $payload['_data']['size'] : null,
                 'disk' => 'local',
                 'path' => $path,
@@ -116,15 +121,15 @@ class WahaMessageService
     /**
      * Simpan url yang dideteksi WAHA sebagai Link
      *
-     * @param  list<array<string, mixed>>  $payload Payload WAHA.
+     * @param  list<array<string, mixed>>  $payload  Payload WAHA.
      */
     protected function storeLinks(Message $message, array $payload): void
     {
-        $links = $payload['_data']['links'] ?: [];
+        $links = $payload['_data']['links'] ?? [];
 
         foreach ($links as $link) {
-            $url = $link['link'];
-            $isSuspicious = (bool) $link['isSuspicious'];
+            $url = (string) ($link['link'] ?? '');
+            $isSuspicious = (bool) ($link['isSuspicious'] ?? false);
 
             if ($url === '') {
                 continue;
@@ -148,13 +153,13 @@ class WahaMessageService
         try {
             $response = $this->wahaClient->downloadMedia($url);
 
-            if (!$response->successful()) {
+            if (! $response->successful()) {
                 return null;
             }
 
-            $directory = 'wahrapi/messages/' . $message->chat_id;
-            $storedName = $message->id . '-' . Str::slug(pathinfo($filename, PATHINFO_FILENAME)) . '-' . Str::random(6) . '.' . pathinfo($filename, PATHINFO_EXTENSION ?: 'bin');
-            $path = $directory . '/' . rtrim($storedName, '.');
+            $directory = 'wahrapi/messages/'.$message->chat_id;
+            $storedName = $message->id.'-'.Str::slug(pathinfo($filename, PATHINFO_FILENAME)).'-'.Str::random(6).'.'.pathinfo($filename, PATHINFO_EXTENSION ?: 'bin');
+            $path = $directory.'/'.rtrim($storedName, '.');
 
             Storage::disk('local')->put($path, $response->body());
 
@@ -185,7 +190,7 @@ class WahaMessageService
 
         $result = $this->taskDetection->detect($message, $attachments, $context);
 
-        if (!$result['isTask']) {
+        if (! $result['isTask']) {
             return;
         }
 
@@ -196,7 +201,7 @@ class WahaMessageService
                 'whatsapp_session_id' => $chat->whatsapp_session_id,
                 'title' => $this->taskDetection->suggestTitle($message, $attachments),
                 'course' => $chat->name,
-                'source_label' => 'Dari ' . ($message->sender_name ?: 'Kontak') . ' · ' . $chat->name,
+                'source_label' => 'Dari '.($message->sender_name ?: 'Kontak').' · '.$chat->name,
                 'from_lecturer' => false,
                 'due_at' => null,
                 'status' => Task::STATUS_DETECTED,
@@ -206,7 +211,7 @@ class WahaMessageService
         try {
             $task->forceFill([
                 'embedding' => $this->embeddings->embed(
-                    $task->title . "\n" . $task->course,
+                    $task->title."\n".$task->course,
                     'passage',
                 ),
             ])->save();

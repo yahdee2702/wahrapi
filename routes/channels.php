@@ -3,6 +3,10 @@
 use App\Models\WhatsappSession;
 use Illuminate\Support\Facades\Broadcast;
 
+Broadcast::channel('users.{userId}', function ($user, $userId) {
+    return (string) $user->id === (string) $userId;
+});
+
 Broadcast::channel('App.Models.User.{id}', function ($user, $id) {
     return (string) $user->id === (string) $id;
 });

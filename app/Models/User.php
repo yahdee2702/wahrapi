@@ -4,21 +4,34 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
  * @mixin Builder<User>
  */
-#[Fillable(['name', 'phone'])]
+#[Fillable(['name', 'phone', 'retention_days', 'auto_download_media', 'auto_detect_tasks', 'notify_session_disconnected'])]
 #[Hidden(['remember_token'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'retention_days' => 'integer',
+            'auto_download_media' => 'boolean',
+            'auto_detect_tasks' => 'boolean',
+            'notify_session_disconnected' => 'boolean',
+        ];
+    }
 
     /**
      * Session WhatsApp milik pengguna; satu pengguna bisa menghubungkan lebih dari satu nomor.

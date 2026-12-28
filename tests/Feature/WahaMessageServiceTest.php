@@ -2,12 +2,16 @@
 
 namespace Tests\Feature;
 
+use App\Models\Attachment;
 use App\Models\Chat;
 use App\Models\Message;
 use App\Models\Task;
+use App\Models\User;
 use App\Models\WhatsappSession;
 use App\Services\WahaMessageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class WahaMessageServiceTest extends TestCase
@@ -67,20 +71,16 @@ class WahaMessageServiceTest extends TestCase
         $this->assertSame(0, Message::count());
     }
 
-    public function test_membuat_chat_baru_yang_belum_dilacak_saat_pesan_masuk(): void
+    public function test_pesan_dari_chat_yang_belum_dipilih_tidak_disimpan(): void
     {
         $session = WhatsappSession::factory()->create();
 
         $result = app(WahaMessageService::class)->storeMessage($session, $this->payload('MSG3', 'Hai'));
 
-        // Chat baru dikembalikan, tapi pesannya belum disimpan karena belum dilacak.
         $this->assertTrue($result['skipped']);
-        $chat = $result['chat'];
-        $this->assertNotNull($chat);
-        $this->assertFalse((bool) $chat->is_tracked);
-        $this->assertSame($session->user_id, $chat->user_id);
-        $this->assertSame('contact', $chat->type);
+        $this->assertNull($result['chat']);
         $this->assertNull($result['message']);
+        $this->assertSame(0, Chat::count());
         $this->assertSame(0, Message::count());
     }
 
@@ -100,6 +100,59 @@ class WahaMessageServiceTest extends TestCase
 
         $this->assertSame(1, Message::count());
         $this->assertFalse($result['message']->wasRecentlyCreated);
+    }
+
+    public function test_menyimpan_metadata_lampiran_tanpa_mengunduh_saat_preferensi_mati(): void
+    {
+        $user = User::factory()->create(['auto_download_media' => false, 'auto_detect_tasks' => false]);
+        $session = WhatsappSession::factory()->for($user)->create();
+        Chat::factory()->for($user)->for($session, 'whatsappSession')->tracked()->create([
+            'whatsapp_id' => '628987654321@c.us',
+        ]);
+        Storage::fake('local');
+        Http::fake();
+
+        $payload = $this->payload('MSG-MEDIA', 'Tugas dikumpulkan Jumat');
+        $payload['media'] = [
+            'filename' => 'materi.pdf',
+            'url' => '/api/files/materi.pdf',
+            'mimetype' => 'application/pdf',
+        ];
+
+        $result = app(WahaMessageService::class)->storeMessage($session, $payload);
+
+        $this->assertFalse($result['skipped']);
+        $attachment = Attachment::query()->where('user_id', $user->id)->firstOrFail();
+        $this->assertSame('materi.pdf', $attachment->filename);
+        $this->assertNull($attachment->path);
+        $this->assertSame(0, Task::query()->where('user_id', $user->id)->count());
+        Http::assertNothingSent();
+    }
+
+    public function test_mengunduh_media_saat_preferensi_aktif(): void
+    {
+        $user = User::factory()->create(['auto_download_media' => true, 'auto_detect_tasks' => false]);
+        $session = WhatsappSession::factory()->for($user)->create();
+        Chat::factory()->for($user)->for($session, 'whatsappSession')->tracked()->create([
+            'whatsapp_id' => '628987654321@c.us',
+        ]);
+        Storage::fake('local');
+        Http::fake(['*/api/files/materi.pdf' => Http::response('isi file', 200)]);
+
+        $payload = $this->payload('MSG-MEDIA-AKTIF', 'Materi perkuliahan');
+        $payload['media'] = [
+            'filename' => 'materi.pdf',
+            'url' => '/api/files/materi.pdf',
+            'mimetype' => 'application/pdf',
+        ];
+
+        app(WahaMessageService::class)->storeMessage($session, $payload);
+
+        $attachment = Attachment::query()->where('user_id', $user->id)->firstOrFail();
+        $this->assertNotNull($attachment->path);
+        Storage::disk('local')->assertExists($attachment->path);
+        $this->assertSame('isi file', Storage::disk('local')->get($attachment->path));
+        Http::assertSentCount(1);
     }
 
     public function test_membuat_tugas_terdeteksi_dari_pesan_berkata_kunci(): void

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Events\WhatsappSessionDisconnected;
 use App\Events\WhatsappSessionStatusUpdated;
 use App\Jobs\ProcessIncomingMessage;
 use App\Models\WhatsappSession;
@@ -22,30 +23,40 @@ class WahaWebhookController extends Controller
         if (! hash_equals((string) $session->secret_hash, (string) $request->header('X-Webhook-Secret'))) {
             return response()->json(['message' => 'Unauthorized'], 401);
         }
-        Log::info('Webhook Payload', [
+        Log::info('Webhook WAHA diterima', [
             'session_name' => $session->session_name,
-            'payload' => $request->all(),
+            'event' => $request->input('event'),
         ]);
 
         $event = $request->input('event');
 
-        if ($event == 'session.status') {
-            $status = $request->input('payload.status');
+        if ($event === 'session.status') {
+            $status = strtoupper((string) $request->input('payload.status'));
             $phoneNumber = $request->input('me.id');
+            $wasConnected = $session->status === 'connected' && $session->connected_at !== null;
 
-            $session->update([
-                'waha_status' => strtolower($status),
-            ]);
+            $session->update(['waha_status' => strtolower($status)]);
 
-            if ($status == 'WORKING') {
+            if ($status === 'WORKING') {
                 $session->connect($phoneNumber);
-            } elseif ($status == 'FAILED' || $status == 'SCAN_QR_CODE') {
-                $session->disconnect();
-            } else {
+            } elseif (in_array($status, ['FAILED', 'STOPPED', 'LOGGED_OUT'], true)) {
                 $session->disconnect();
             }
 
             event(new WhatsappSessionStatusUpdated($session->session_name, $status));
+
+            if (
+                $wasConnected
+                && in_array($status, ['FAILED', 'STOPPED', 'LOGGED_OUT'], true)
+                && $session->user?->notify_session_disconnected
+            ) {
+                event(new WhatsappSessionDisconnected(
+                    userId: (int) $session->user_id,
+                    sessionName: $session->session_name,
+                    displayName: $session->display_name ?: $session->session_name,
+                    status: $status,
+                ));
+            }
         }
 
         if ($event === 'message') {
