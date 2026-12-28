@@ -16,7 +16,7 @@
     @keydown.escape.window="show = false">
 
     <div class="absolute inset-0 bg-bg-canvas/60" @click="show = false"></div>
-    <div {{ $attributes->except('class')->merge(['class' => 'relative z-10 w-full max-w-md rounded-lg border border-border-default bg-bg-raised p-6 shadow-lg']) }} role="dialog" aria-modal="true">
+    <div {{ $attributes->except('class')->merge(['class' => 'relative z-10 max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto rounded-lg border border-border-default bg-bg-raised p-4 shadow-lg sm:p-6']) }} role="dialog" aria-modal="true">
         @if ($title)
             <h2 class="text-h2 font-semibold text-text-primary">{{ $title }}</h2>
         @endif

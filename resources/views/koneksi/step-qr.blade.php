@@ -72,7 +72,7 @@
                         }
                     });
             },
-        }" class="flex flex-col gap-4 rounded-lg border border-border-default bg-bg-surface p-6">
+        }" class="flex flex-col gap-4 rounded-lg border border-border-default bg-bg-surface p-4 sm:p-6">
             <div>
                 <h2 class="text-h3 font-semibold text-text-primary">Pindai untuk menghubungkan</h2>
                 <p class="mt-1 text-body text-text-muted">
@@ -109,7 +109,7 @@
             </p>
 
             <div>
-                <x-button type="button" variant="secondary" icon="clock" x-on:click="loadQr()"
+                <x-button type="button" variant="secondary" icon="clock" class="min-h-11 w-full sm:w-auto lg:min-h-10" x-on:click="loadQr()"
                     x-bind:disabled="loading">
                     <span x-text="loading ? 'Memuat...' : 'Muat ulang QR'"></span>
                 </x-button>
@@ -137,8 +137,8 @@
         </section>
 
         {{-- Peringatan --}}
-        <div class="flex flex-col justify-between">
-            <section class="flex flex-col h-fit gap-4 rounded-lg border border-border-default bg-bg-surface p-6">
+        <div class="flex flex-col justify-between gap-6">
+            <section class="flex flex-col h-fit gap-4 rounded-lg border border-border-default bg-bg-surface p-4 sm:p-6">
                 <div>
                     <h2 class="text-h3 font-semibold text-text-primary">Sebelum menghubungkan</h2>
                     <p class="mt-2 text-body text-text-secondary">
@@ -147,11 +147,14 @@
                     </p>
                 </div>
 
-                <x-checkbox label="Saya mengerti" checked />
+                <div class="[&>label]:min-h-11 lg:[&>label]:min-h-0">
+                    <x-checkbox label="Saya mengerti" checked />
+                </div>
             </section>
             <div class="flex justify-end gap-3" x-data>
                 <x-button
                     type="button"
+                    class="min-h-11 flex-1 sm:flex-none lg:min-h-10"
                     variant="secondary"
                     x-on:click="window.location.href = '{{ route('koneksi.index') }}'">
                     Kembali
@@ -159,6 +162,7 @@
 
                 <x-button
                     type="button"
+                    class="min-h-11 flex-1 sm:flex-none lg:min-h-10"
                     x-on:click="postForRedirect('{{ route('koneksi.proceedStep', ['session' => $session->session_name ?: '', 'next_step' => 2]) }}')">
                     Lanjut
                 </x-button>

@@ -1,7 +1,7 @@
 <x-auth-layout title="Masuk">
     <div class="flex flex-col gap-2">
         <p class="text-label text-text-link">Langkah 1 dari 2</p>
-        <h1 class="text-display font-bold text-text-primary">Masuk ke WAhRapi</h1>
+        <h1 class="text-h1 font-bold text-text-primary sm:text-display">Masuk ke WAhRapi</h1>
         <p class="text-body text-text-muted">Gunakan nomor yang terhubung dengan WhatsApp Anda.</p>
     </div>
 
