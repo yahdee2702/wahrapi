@@ -311,7 +311,7 @@ new class extends Component {
                     <th class="w-28">Ukuran</th>
                     <th class="w-48">Dari chat</th>
                     <th class="w-36">Diterima</th>
-                    <th class="w-14"><span class="sr-only">Aksi</span></th>
+                    <th class="relative w-14"><span class="sr-only">Aksi</span></th>
                 </x-slot:head>
 
                 @forelse ($this->items as $item)
