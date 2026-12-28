@@ -19,7 +19,7 @@ class TaskDetectionService
     public const KEYWORD_MARKERS = [
         'dikumpul', 'dikumpulin', 'dikumpulkan', 'deadline', 'deadline',
         'tugas', 'pengumpulan', 'kumpul', 'kumpulka', 'submit', 'due',
-        'due date', 'bate', 'batas', 'limit', 'terakhir', 'sebelum',
+        'due date', 'date', 'batas', 'limit', 'terakhir', 'sebelum',
     ];
 
     /** Ambang kemiripan semantik dianggap tugas. */
@@ -79,6 +79,8 @@ class TaskDetectionService
 
     /**
      * Judul tugas ringkas dari pesan: potong kalimat pertama, maks 80 karakter.
+     *
+     * @param  list<Attachment>  $attachments
      */
     public function suggestTitle(Message $message, array $attachments = []): string
     {
