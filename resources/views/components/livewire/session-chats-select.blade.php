@@ -100,12 +100,12 @@ new class extends Component {
 <div class="flex flex-col gap-6">
     {{-- Filter & Search --}}
     <div class="flex flex-wrap items-center gap-3">
-        <x-search wire:model.live.debounce.300ms="search" placeholder="Cari kontak atau grup…" class="w-80" />
+        <x-search wire:model.live.debounce.300ms="search" placeholder="Cari kontak atau grup…" class="w-full sm:w-80 [&_input]:h-11 lg:[&_input]:h-10" />
 
         <div class="flex flex-wrap gap-2">
-            <x-filter-chip label="Semua" :active="$this->filter === 'all'" wire:click="setFilter('all')" />
-            <x-filter-chip label="Grup" :active="$this->filter === 'group'" wire:click="setFilter('group')" />
-            <x-filter-chip label="Kontak" :active="$this->filter === 'contact'" wire:click="setFilter('contact')" />
+            <x-filter-chip class="min-h-11 lg:min-h-8" label="Semua" :active="$this->filter === 'all'" wire:click="setFilter('all')" />
+            <x-filter-chip class="min-h-11 lg:min-h-8" label="Grup" :active="$this->filter === 'group'" wire:click="setFilter('group')" />
+            <x-filter-chip class="min-h-11 lg:min-h-8" label="Kontak" :active="$this->filter === 'contact'" wire:click="setFilter('contact')" />
         </div>
     </div>
 

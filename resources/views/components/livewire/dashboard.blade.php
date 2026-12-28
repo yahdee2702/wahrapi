@@ -218,9 +218,9 @@ new class extends Component {
     ];
 @endphp
 
-<div class="flex h-full min-h-0">
+<div x-data="{ mobilePane: 'list' }" class="flex h-[calc(100dvh-8rem-env(safe-area-inset-bottom))] min-h-0 lg:h-dvh">
     {{-- Kolom kiri: daftar chat --}}
-    <div class="flex w-96 shrink-0 flex-col gap-4 bg-bg-surface border-r border-border-default p-4">
+    <div x-show="mobilePane === 'list'" class="flex w-full min-w-0 shrink-0 flex-col gap-4 border-r border-border-default bg-bg-surface p-4 lg:!flex lg:w-96">
         @if ($this->sessions->isNotEmpty())
             <x-account-switcher
                 :session-name="$activeSession->session_name ?? ''"
@@ -242,6 +242,7 @@ new class extends Component {
         <div class="flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1">
             @forelse ($this->chats as $chat)
                 <button type="button" wire:key="chat-{{ $chat->id }}" wire:click="selectChat({{ $chat->id }})"
+                    @click="mobilePane = 'conversation'"
                     @class([
                         'flex items-center gap-3 rounded-lg px-3 py-2.5 text-left transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-focus-ring hover:bg-bg-hover',
                         'bg-bg-raised' => $selectedChat?->id === $chat->id,
@@ -267,15 +268,26 @@ new class extends Component {
     </div>
 
     {{-- Kolom tengah: percakapan --}}
-    <div class="flex min-h-0 min-w-0 flex-1 flex-col gap-4">
+    <div x-cloak x-show="mobilePane === 'conversation'" class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 lg:!flex">
         @if ($selectedChat)
-            <div class="flex items-center gap-3 border-b border-border-default p-4">
+            <div class="flex items-center gap-2 border-b border-border-default p-3 sm:gap-3 sm:p-4">
+                <x-icon-button
+                    variant="ghost"
+                    aria-label="Kembali ke daftar chat"
+                    class="size-11 shrink-0 lg:hidden"
+                    @click="mobilePane = 'list'"
+                >
+                    <x-icons.arrow-left class="size-5" />
+                </x-icon-button>
                 <x-default-avatar :name="$selectedChat->name" class="size-10" />
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-body font-medium text-text-primary">{{ $selectedChat->name }}</p>
                     <p class="text-caption text-text-muted">{{ $selectedChat->type === 'group' ? 'Grup' : 'Kontak' }}</p>
                 </div>
-                <x-icon-button variant="ghost" aria-label="Opsi chat">
+                <button type="button" @click="mobilePane = 'info'" aria-label="Lihat info chat" class="flex size-11 shrink-0 items-center justify-center rounded-md text-text-primary hover:bg-bg-hover lg:hidden">
+                    <span class="text-label font-medium">Info</span>
+                </button>
+                <x-icon-button variant="ghost" aria-label="Opsi chat" class="hidden lg:flex">
                     <x-icons.more class="size-4" />
                 </x-icon-button>
             </div>
@@ -329,8 +341,18 @@ new class extends Component {
     </div>
 
     {{-- Kolom kanan: info chat --}}
-    <div class="flex w-72 shrink-0 flex-col gap-4 border-l border-border-default p-4 overflow-y-auto">
-        <h2 class="text-h3 font-semibold text-text-primary">Info chat</h2>
+    <div x-cloak x-show="mobilePane === 'info'" class="flex w-full min-w-0 shrink-0 flex-col gap-4 overflow-y-auto border-l border-border-default p-4 lg:!flex lg:w-72">
+        <div class="flex items-center gap-3">
+            <x-icon-button
+                variant="ghost"
+                aria-label="Kembali ke percakapan"
+                class="size-11 shrink-0 lg:hidden"
+                @click="mobilePane = 'conversation'"
+            >
+                <x-icons.arrow-left class="size-5" />
+            </x-icon-button>
+            <h2 class="text-h3 font-semibold text-text-primary">Info chat</h2>
+        </div>
 
         <div class="flex gap-3" role="tablist" aria-label="Jenis lampiran">
             @foreach ($chatTabs as $tab => $meta)

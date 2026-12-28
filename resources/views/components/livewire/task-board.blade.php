@@ -408,7 +408,7 @@ new class extends Component
             </p>
         </div>
 
-        <x-button variant="primary" icon="plus" wire:click="openCreateModal('{{ \App\Models\Task::STATUS_TODO }}')">
+        <x-button variant="primary" icon="plus" class="max-md:min-h-11 max-md:w-full" wire:click="openCreateModal('{{ \App\Models\Task::STATUS_TODO }}')">
             Tambah tugas
         </x-button>
     </div>
@@ -418,21 +418,24 @@ new class extends Component
         <x-search
             wire:model.live.debounce.300ms="search"
             placeholder="Cari tugas atau mata kuliah…"
-            class="w-full sm:w-80"
+            class="w-full sm:w-80 max-md:[&_input]:min-h-11 max-md:[&_button]:right-0 max-md:[&_button]:flex max-md:[&_button]:size-11 max-md:[&_button]:items-center max-md:[&_button]:justify-center"
         />
 
         <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filter tugas">
             <x-filter-chip
+                class="max-md:min-h-11"
                 label="Semua"
                 :active="! $onlyThisWeek && ! $onlyFromLecturer && $selectedSessionId === null"
                 wire:click="resetFilters"
             />
             <x-filter-chip
+                class="max-md:min-h-11"
                 label="Minggu ini"
                 :active="$onlyThisWeek"
                 wire:click="toggleWeekFilter"
             />
             <x-filter-chip
+                class="max-md:min-h-11"
                 label="Dari dosen"
                 :active="$onlyFromLecturer"
                 wire:click="toggleLecturerFilter"
@@ -441,6 +444,7 @@ new class extends Component
             @foreach ($this->sessions as $session)
                 <x-filter-chip
                     wire:key="session-chip-{{ $session->id }}"
+                    class="max-w-full max-md:min-h-11"
                     :label="$session->display_name ?: $session->session_name"
                     :active="$selectedSessionId === $session->id"
                     wire:click="toggleSessionFilter({{ $session->id }})"
@@ -486,6 +490,7 @@ new class extends Component
                 :title="$columnLabel"
                 :count="$columnTasks->count()"
                 :status="$columnKey"
+                class="min-w-0 wrap-break-word"
             >
                 @forelse ($columnTasks as $task)
                     <x-kanban-card
@@ -506,7 +511,7 @@ new class extends Component
                                     wire:click="confirmDetectedTask({{ $task->id }})"
                                     title="Konfirmasi tugas"
                                     aria-label="Konfirmasi tugas {{ $task->title }}"
-                                    class="rounded-md p-1 text-status-success transition-colors hover:bg-bg-hover cursor-pointer"
+                                    class="rounded-md p-1 text-status-success transition-colors hover:bg-bg-hover cursor-pointer max-md:inline-flex max-md:size-11 max-md:items-center max-md:justify-center"
                                 >
                                     <x-icons.check-circle class="size-4" />
                                 </button>
@@ -517,7 +522,7 @@ new class extends Component
                                 wire:click="openEditModal({{ $task->id }})"
                                 title="Ubah tugas"
                                 aria-label="Ubah tugas {{ $task->title }}"
-                                class="rounded-md p-1 text-text-muted transition-colors hover:bg-bg-hover hover:text-text-primary cursor-pointer"
+                                class="rounded-md p-1 text-text-muted transition-colors hover:bg-bg-hover hover:text-text-primary cursor-pointer max-md:inline-flex max-md:size-11 max-md:items-center max-md:justify-center"
                             >
                                 <x-icons.edit class="size-4" />
                             </button>
@@ -527,7 +532,7 @@ new class extends Component
                                 wire:click="confirmDelete({{ $task->id }})"
                                 title="Hapus tugas"
                                 aria-label="Hapus tugas {{ $task->title }}"
-                                class="rounded-md p-1 text-text-muted transition-colors hover:bg-bg-hover hover:text-status-danger cursor-pointer"
+                                class="rounded-md p-1 text-text-muted transition-colors hover:bg-bg-hover hover:text-status-danger cursor-pointer max-md:inline-flex max-md:size-11 max-md:items-center max-md:justify-center"
                             >
                                 <x-icons.trash class="size-4" />
                             </button>
@@ -544,6 +549,7 @@ new class extends Component
                         variant="ghost"
                         size="small"
                         icon="plus"
+                        class="max-md:min-h-11 max-md:w-full"
                         wire:click="openCreateModal('{{ $columnKey }}')"
                     >
                         Tambah tugas
@@ -554,7 +560,7 @@ new class extends Component
     </div>
 
     {{-- Modal Tambah / Ubah Tugas --}}
-    <x-modal id="task-form-modal" :title="$editingTaskId ? 'Ubah tugas' : 'Tambah tugas'">
+    <x-modal id="task-form-modal" class="max-lg:[&_[role=dialog]]:max-h-full max-lg:[&_[role=dialog]]:overflow-y-auto max-md:[&_[role=dialog]>div:last-child]:flex-wrap max-md:[&_button]:min-h-11 max-md:[&_input:not([type=checkbox])]:min-h-11 max-md:[&_li]:py-3" :title="$editingTaskId ? 'Ubah tugas' : 'Tambah tugas'">
         <form wire:submit="saveTask" class="flex flex-col gap-4">
             @if ($formMessagePreview)
                 <div class="rounded-md border border-border-default bg-bg-surface p-3">
@@ -565,6 +571,7 @@ new class extends Component
 
             <x-input
                 id="task-title"
+                class="min-w-0"
                 label="Judul tugas"
                 placeholder="Contoh: Laporan praktikum Modul 10"
                 wire:model="formTitle"
@@ -575,6 +582,7 @@ new class extends Component
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <x-input
                     id="task-course"
+                    class="min-w-0"
                     label="Mata kuliah"
                     placeholder="Contoh: Basis Data"
                     wire:model="formCourse"
@@ -593,6 +601,7 @@ new class extends Component
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <x-input
                     id="task-due-at"
+                    class="min-w-0"
                     type="datetime-local"
                     label="Deadline"
                     wire:model="formDueAt"
@@ -617,24 +626,27 @@ new class extends Component
 
             <x-input
                 id="task-source"
+                class="min-w-0"
                 label="Sumber / Pengirim"
                 placeholder="Contoh: Dari Budi · Basis Data A"
                 wire:model="formSourceLabel"
                 :error="$errors->first('formSourceLabel')"
             />
 
-            <x-checkbox
-                id="task-from-lecturer"
-                label="Tugas dari dosen"
-                wire:model="formFromLecturer"
-            />
+            <div class="max-md:[&_label]:min-h-11">
+                <x-checkbox
+                    id="task-from-lecturer"
+                    label="Tugas dari dosen"
+                    wire:model="formFromLecturer"
+                />
+            </div>
 
-            <div class="mt-2 flex items-center justify-end gap-3">
+            <div class="mt-2 flex items-center justify-end gap-3 max-md:flex-col-reverse max-md:items-stretch">
                 @if ($editingTaskId)
                     <x-button
                         variant="danger"
                         wire:click="confirmDelete({{ $editingTaskId }})"
-                        class="mr-auto"
+                        class="md:mr-auto"
                     >
                         Hapus
                     </x-button>
@@ -655,7 +667,7 @@ new class extends Component
     </x-modal>
 
     {{-- Modal Konfirmasi Hapus --}}
-    <x-modal id="task-delete-modal" title="Hapus tugas?">
+    <x-modal id="task-delete-modal" class="max-lg:[&_[role=dialog]]:max-h-full max-lg:[&_[role=dialog]]:overflow-y-auto max-md:[&_[role=dialog]>div:last-child]:flex-wrap max-md:[&_button]:min-h-11 max-md:[&_input:not([type=checkbox])]:min-h-11" title="Hapus tugas?">
         Tugas yang dihapus tidak dapat dikembalikan.
 
         <x-slot:actions>
@@ -679,7 +691,7 @@ new class extends Component
             x-init="setTimeout(() => show = false, 3500)"
             x-show="show"
             x-transition
-            class="fixed right-6 bottom-6 z-50"
+            class="fixed right-6 bottom-6 z-50 max-md:inset-x-4 max-md:bottom-24"
         >
             <x-toast :tone="$toastTone" :message="$toastMessage" />
         </div>

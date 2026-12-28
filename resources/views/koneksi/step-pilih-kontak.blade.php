@@ -15,6 +15,7 @@
         <div class="flex justify-end gap-3" x-data>
             <x-button
                 type="button"
+                class="min-h-11 flex-1 sm:flex-none lg:min-h-10"
                 variant="secondary"
                 x-on:click="postForRedirect('{{ route('koneksi.retreatStep', ['session' => $session->session_name ?: '', 'previous_step' => 1]) }}')">
                 Kembali
@@ -22,13 +23,10 @@
 
             <x-button
                 type="button"
+                class="min-h-11 flex-1 sm:flex-none lg:min-h-10"
                 x-on:click="postForRedirect('{{ route('koneksi.proceedStep', ['session' => $session->session_name ?: '', 'next_step' => 3]) }}')">
                 Lanjut
             </x-button>
         </div>
     </div>
-
-    @push('scripts')
-        @vite('resources/js/helper.js')
-    @endpush
 </x-layout>

@@ -18,7 +18,7 @@
     <div class="grid min-h-dvh lg:grid-cols-2">
         <x-auth-showcase class="hidden lg:flex" />
 
-        <main class="flex flex-col items-center justify-center px-6 py-12">
+        <main class="flex flex-col items-center justify-center px-4 py-8 sm:px-6 sm:py-12">
             <div class="flex w-full max-w-90 flex-col gap-6">
                 <x-logo class="mb-4 lg:hidden" />
 

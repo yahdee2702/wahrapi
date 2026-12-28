@@ -329,13 +329,13 @@ new class extends Component
 
     <div class="grid grid-cols-1 gap-6 xl:grid-cols-3">
         <div class="flex flex-col gap-6 xl:col-span-2">
-            <form wire:submit="saveProfile" class="flex flex-col gap-6 rounded-lg border border-border-default bg-bg-surface p-6">
+            <form wire:submit="saveProfile" class="flex flex-col gap-6 rounded-lg border border-border-default bg-bg-surface p-4 md:p-6">
                 <div class="flex flex-wrap items-center justify-between gap-4 border-b border-border-default pb-5">
-                    <div class="flex items-center gap-4">
+                    <div class="flex min-w-0 items-center gap-4">
                         <span class="flex size-12 shrink-0 items-center justify-center rounded-full border border-accent-default bg-accent-subtle text-h3 font-semibold text-text-link">
                             {{ $this->initials() }}
                         </span>
-                        <div class="flex flex-col gap-0.5">
+                        <div class="flex min-w-0 flex-col gap-0.5">
                             <h2 class="text-h2 font-semibold text-text-primary">Profil Akun</h2>
                             <p class="text-body text-text-muted">Informasi dasar akun yang digunakan di WAhRapi.</p>
                         </div>
@@ -363,20 +363,20 @@ new class extends Component
                 </div>
 
                 <div class="flex items-center justify-end gap-3 border-t border-border-default pt-4">
-                    <x-button type="submit" variant="primary" wire:loading.attr="disabled">
+                    <x-button type="submit" variant="primary" class="max-md:min-h-11 max-md:w-full" wire:loading.attr="disabled">
                         Simpan profil
                     </x-button>
                 </div>
             </form>
 
-            <form wire:submit="savePreferences" class="flex flex-col gap-6 rounded-lg border border-border-default bg-bg-surface p-6">
+            <form wire:submit="savePreferences" class="flex flex-col gap-6 rounded-lg border border-border-default bg-bg-surface p-4 md:p-6">
                 <div class="flex flex-col gap-1 border-b border-border-default pb-5">
                     <h2 class="text-h2 font-semibold text-text-primary">Preferensi Pelacakan & Privasi</h2>
                     <p class="text-body text-text-muted">Atur cara WAhRapi menyimpan file, mendeteksi deadline, dan menjaga retensi data Anda.</p>
                 </div>
 
                 <div class="flex flex-col gap-5">
-                    <div class="max-w-sm">
+                    <div class="max-w-sm max-md:[&_button]:min-h-11 max-md:[&_li]:py-3">
                         <x-select
                             id="settings-retention"
                             label="Batas lama penyimpanan data"
@@ -393,39 +393,39 @@ new class extends Component
 
                     <div class="flex flex-col divide-y divide-border-default rounded-lg border border-border-default bg-bg-canvas/40">
                         <div class="flex items-center justify-between gap-4 p-4">
-                            <div class="flex flex-col gap-0.5">
+                            <label for="toggle-auto-download" class="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center gap-0.5">
                                 <span class="text-body font-medium text-text-primary">Unduh media dan dokumen otomatis</span>
                                 <span class="text-caption text-text-muted">Simpan lampiran dari chat yang dilacak ke penyimpanan lokal agar tidak kedaluwarsa.</span>
-                            </div>
+                            </label>
                             <x-toggle id="toggle-auto-download" wire:model="autoDownloadMedia" />
                         </div>
 
                         <div class="flex items-center justify-between gap-4 p-4">
-                            <div class="flex flex-col gap-0.5">
+                            <label for="toggle-auto-detect" class="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center gap-0.5">
                                 <span class="text-body font-medium text-text-primary">Deteksi tugas dan deadline otomatis</span>
                                 <span class="text-caption text-text-muted">Tandai pesan berisi kata kunci tugas atau tanggal agar masuk ke daftar tindak lanjut.</span>
-                            </div>
+                            </label>
                             <x-toggle id="toggle-auto-detect" wire:model="autoDetectTasks" />
                         </div>
 
                         <div class="flex items-center justify-between gap-4 p-4">
-                            <div class="flex flex-col gap-0.5">
+                            <label for="toggle-notify-disconnect" class="flex min-h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center gap-0.5">
                                 <span class="text-body font-medium text-text-primary">Peringatan saat session WhatsApp terputus</span>
                                 <span class="text-caption text-text-muted">Tampilkan banner pengingat di dashboard ketika koneksi WAHA berhenti bekerja.</span>
-                            </div>
+                            </label>
                             <x-toggle id="toggle-notify-disconnect" wire:model="notifySessionDisconnected" />
                         </div>
                     </div>
                 </div>
 
                 <div class="flex items-center justify-end gap-3 border-t border-border-default pt-4">
-                    <x-button type="submit" variant="primary" wire:loading.attr="disabled">
+                    <x-button type="submit" variant="primary" class="max-md:min-h-11 max-md:w-full" wire:loading.attr="disabled">
                         Simpan preferensi
                     </x-button>
                 </div>
             </form>
 
-            <section class="flex flex-col gap-5 rounded-lg border border-status-danger/30 bg-bg-surface p-6">
+            <section class="flex flex-col gap-5 rounded-lg border border-status-danger/30 bg-bg-surface p-4 md:p-6">
                 <div class="flex flex-col gap-1 border-b border-border-default pb-4">
                     <div class="flex items-center gap-2">
                         <x-icons.alert-circle class="size-5 text-status-danger" />
@@ -444,7 +444,7 @@ new class extends Component
                             variant="danger"
                             size="small"
                             icon="trash"
-                            class="shrink-0"
+                            class="shrink-0 max-md:min-h-11"
                             @click="$dispatch('open-modal', 'confirm-clear-data')"
                         >
                             Bersihkan data
@@ -460,7 +460,7 @@ new class extends Component
                             variant="danger"
                             size="small"
                             icon="trash"
-                            class="shrink-0"
+                            class="shrink-0 max-md:min-h-11"
                             @click="$dispatch('open-modal', 'confirm-delete-account')"
                         >
                             Hapus akun
@@ -471,7 +471,7 @@ new class extends Component
         </div>
 
         <aside class="flex flex-col gap-6">
-            <section class="flex flex-col gap-4 rounded-lg border border-border-default bg-bg-surface p-6">
+            <section class="flex flex-col gap-4 rounded-lg border border-border-default bg-bg-surface p-4 md:p-6">
                 <div class="flex items-center justify-between gap-2">
                     <h2 class="text-h3 font-semibold text-text-primary">Koneksi WhatsApp</h2>
                     <x-badge tone="neutral">{{ $this->sessions->count() }} sesi</x-badge>
@@ -513,14 +513,14 @@ new class extends Component
 
                 <a
                     href="{{ route('koneksi.index') }}"
-                    class="inline-flex h-10 w-full items-center justify-center gap-2 rounded-md border border-border-default bg-bg-raised px-4 text-body font-medium text-text-primary transition-colors hover:bg-bg-hover"
+                    class="inline-flex h-10 w-full max-md:min-h-11 items-center justify-center gap-2 rounded-md border border-border-default bg-bg-raised px-4 text-body font-medium text-text-primary transition-colors hover:bg-bg-hover"
                 >
                     <x-icons.smartphone class="size-4" />
                     Kelola koneksi WhatsApp
                 </a>
             </section>
 
-            <section class="flex flex-col gap-4 rounded-lg border border-border-default bg-bg-surface p-6">
+            <section class="flex flex-col gap-4 rounded-lg border border-border-default bg-bg-surface p-4 md:p-6">
                 <div class="flex items-center gap-2">
                     <x-icons.lock class="size-4 text-text-link" />
                     <h2 class="text-h3 font-semibold text-text-primary">Ringkasan Privasi</h2>
@@ -544,7 +544,7 @@ new class extends Component
         </aside>
     </div>
 
-    <x-modal id="confirm-clear-data" title="Bersihkan semua data?">
+    <x-modal id="confirm-clear-data" class="max-lg:[&_[role=dialog]]:max-h-full max-lg:[&_[role=dialog]]:overflow-y-auto max-md:[&_[role=dialog]>div:last-child]:flex-wrap max-md:[&_button]:min-h-11 max-md:[&_input:not([type=checkbox])]:min-h-11" title="Bersihkan semua data?">
         Semua riwayat chat, pesan, link, lampiran file, dan tugas milik Anda akan dihapus permanen. Akun serta koneksi sesi WhatsApp Anda tidak ikut terhapus.
 
         <x-slot:actions>
@@ -564,7 +564,7 @@ new class extends Component
         </x-slot:actions>
     </x-modal>
 
-    <x-modal id="confirm-delete-account" title="Hapus akun permanen?">
+    <x-modal id="confirm-delete-account" class="max-lg:[&_[role=dialog]]:max-h-full max-lg:[&_[role=dialog]]:overflow-y-auto max-md:[&_[role=dialog]>div:last-child]:flex-wrap max-md:[&_button]:min-h-11 max-md:[&_input:not([type=checkbox])]:min-h-11" title="Hapus akun permanen?">
         <div class="flex flex-col gap-4">
             <p>Semua sesi WhatsApp, chat, file, tugas, dan akun Anda akan dihapus secara permanen dan tidak dapat dipulihkan.</p>
             <x-input
@@ -600,7 +600,7 @@ new class extends Component
             x-init="setTimeout(() => show = false, 3500)"
             x-show="show"
             x-transition
-            class="fixed right-6 bottom-6 z-50"
+            class="fixed right-6 bottom-6 z-50 max-md:inset-x-4 max-md:bottom-24"
         >
             <x-toast :tone="$toastTone" :message="$toastMessage" />
         </div>

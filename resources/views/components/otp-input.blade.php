@@ -19,7 +19,7 @@
     {{-- Hidden input untuk menampung gabungan semua digit saat form di-submit --}}
     <input type="hidden" name="{{ $name }}" data-otp-value {{ $attributes->except(['class', 'name', 'id']) }}>
 
-    <div class="flex {{ $size === 'large' ? 'justify-center gap-2 sm:gap-3' : 'gap-2' }}">
+    <div class="flex {{ $size === 'large' ? 'justify-center gap-1 sm:gap-3' : 'gap-2' }}">
         @for ($i = 1; $i <= $cells; $i++)
             <input
                 type="text"

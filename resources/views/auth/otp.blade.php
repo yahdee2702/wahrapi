@@ -6,7 +6,7 @@
 
     <div class="flex flex-col gap-2">
         <p class="text-label text-text-link">Langkah 2 dari 2</p>
-        <h1 class="text-display font-bold text-text-primary">Masukkan kode OTP</h1>
+        <h1 class="text-h1 font-bold text-text-primary sm:text-display">Masukkan kode OTP</h1>
         <p class="text-body text-text-muted">Kode 6 digit sudah dikirim lewat WhatsApp ke <span class="whitespace-nowrap">{{ $maskedPhone }}</span>.</p>
     </div>
 
@@ -39,6 +39,6 @@
             <span x-text="`${String(Math.floor(remaining / 60)).padStart(2, '0')}:${String(remaining % 60).padStart(2, '0')}`">{{ sprintf('%02d:%02d', intdiv($resendIn, 60), $resendIn % 60) }}</span>
         </p>
 
-        <x-button type="submit" variant="ghost" x-show="remaining === 0" x-cloak>Kirim ulang kode</x-button>
+        <x-button type="submit" variant="ghost" class="min-h-11 lg:min-h-10" x-show="remaining === 0" x-cloak>Kirim ulang kode</x-button>
     </form>
 </x-auth-layout>
