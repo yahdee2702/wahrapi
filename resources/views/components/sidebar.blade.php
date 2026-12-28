@@ -23,7 +23,7 @@
         @foreach ($navItems as $item)
             <a href="{{ $item['route'] }}" @class([
                 'flex min-h-11 items-center gap-3 rounded-md px-3 text-body font-medium transition-colors lg:min-h-9',
-                'bg-bg-hover text-text-primary' => $item['active'],
+                'bg-bg-hover text-text-link' => $item['active'],
                 'text-text-secondary hover:bg-bg-hover hover:text-text-primary' => !$item['active'],
             ])>
                 <x-dynamic-component :component="'icons.'.$item['icon']" class="size-4" />
