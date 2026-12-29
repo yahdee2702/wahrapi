@@ -115,22 +115,22 @@ class WhatsappSessionService
      * Menangani transisi status atau memulai ulang sesi berdasarkan status dari WAHA.
      *
      * @param  WhatsappSession  $session  Model sesi WhatsApp.
-     * @param  string  $status  Status sesi dari WAHA (misal: WORKING, SCAN_QR_CODE, STOPPED, FAILED).
+     * @param  string  $status  Status sesi dari WAHA (misal: working, scan_qr_code, stopped, failed).
      */
     public function restartSessionFromStatus(WhatsappSession $session, string $status): void
     {
-        if ($status == 'WORKING') {
+        if ($status == 'working') {
             $session->connect();
 
             return;
         }
 
-        if ($status == 'SCAN_QR_CODE' && $session->connected_at) {
+        if ($status == 'scan_qr_code' && $session->connected_at) {
             $session->disconnect();
         }
 
-        if (in_array($status, ['STOPPED', 'FAILED'])) {
-            if ($status == 'FAILED') {
+        if (in_array($status, ['stopped', 'failed'])) {
+            if ($status == 'failed') {
                 $this->wahaClient->stopSession($session->session_name);
 
                 $session->disconnect();
@@ -168,11 +168,9 @@ class WhatsappSessionService
         $currentStep = $session->current_step;
         if ($currentStep == 1 && $nextStep == 2) {
             // Verifikasi step 1 - Cek jika sudah konek
-            $wahaRes = $this->wahaClient->getSession($session->session_name);
-            $status = $wahaRes->json('status');
 
-            if (! $session->connected_at || $status != 'WORKING') {
-                $this->restartSessionFromStatus($session, $status);
+            if (! $session->connected_at || $session->waha_status != 'WORKING') {
+                $this->restartSessionFromStatus($session, $session->waha_status);
                 throw new \Exception('Tidak dapat melanjutkan ke step 2');
             }
 
@@ -228,7 +226,7 @@ class WhatsappSessionService
         $current_step = $session->current_step;
         if ($current_step == 2 && $previousStep == 1) {
             try {
-                $this->wahaClient->deleteSession($session->session_name);
+                $this->wahaClient->logoutSession($session->session_name);
                 $session->current_step = 1;
                 $session->save();
             } catch (\Exception $_) {
@@ -277,7 +275,6 @@ class WhatsappSessionService
     {
         $currentStep = (int) $session->current_step;
         $isConnected = $session->status === 'connected' && ! empty($session->connected_at);
-        \Log::info('Expected:'.$expectedStep);
 
         if (! $isConnected) {
             return $expectedStep === 1 ? null : 'koneksi.step1';
@@ -300,18 +297,19 @@ class WhatsappSessionService
      * @param  WhatsappSession  $session  Model sesi WhatsApp.
      * @return array{mime_type: string, data: string}
      *
-     * @throws \Exception Jika status sesi bukan SCAN_QR_CODE atau gagal mengambil QR dari WAHA.
+     * @throws \Exception Jika status sesi bukan scan_qr_code atau gagal mengambil QR dari WAHA.
      */
     public function generateQr(WhatsappSession $session): array
     {
-        $wahaRes = $this->wahaClient->getSession($session->session_name);
-        $status = $wahaRes->json('status');
+        $status = $session->waha_status;
 
-        if ($status != 'SCAN_QR_CODE') {
-            if ($status == 'FAILED' || $status == 'STARTING') {
+        if ($status != 'scan_qr_code') {
+            if ($status == 'failed') {
                 $this->wahaClient->stopSession($session->session_name);
             }
-            $this->wahaClient->startSession($session->session_name);
+            if ($status != 'starting') {
+                $this->wahaClient->startSession($session->session_name);
+            }
 
             throw new \Exception('Session sempat gagal dan sedang dijalankan ulang. Tunggu beberapa detik lalu muat ulang QR.');
         }
@@ -350,7 +348,6 @@ class WhatsappSessionService
 
         if (! Cache::has($cacheKey)) {
             $wahaRes = $this->wahaClient->getChats($sessionName);
-            \Log::info($wahaRes);
 
             if ($wahaRes->failed()) {
                 return;
