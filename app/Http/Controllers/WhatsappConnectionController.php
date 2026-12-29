@@ -67,11 +67,10 @@ class WhatsappConnectionController extends Controller
         try {
             $this->whatsappSessionService->prepareSession($session);
         } catch (HttpException $e) {
-            $session->delete();
-
-            return view('koneksi.step-qr');
-        } catch (\Exception $e) {
-            return view('koneksi.step-qr');
+            $this->whatsappSessionService->createWahaSession(
+                $session->session_name,
+                $session->secret_hash,
+            );
         }
 
         return view('koneksi.step-qr', compact('session'));
