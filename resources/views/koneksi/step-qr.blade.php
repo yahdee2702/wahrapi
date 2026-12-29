@@ -57,7 +57,7 @@
 
                 window.Echo.private(`whatsapp.${this.sessionName}`)
                     .listen('.session.status', (e) => {
-                        if (e.status === 'SCAN_QR_CODE') {
+                        if (e.status === 'SCAN_QR_CODE' || this.qr) {
                             this.status = 'silakan pindai kode QR';
                             if (!this.qr) {
                                 this.loadQr(true);
@@ -69,6 +69,9 @@
                         } else if (e.status === 'FAILED' || e.status === 'STOPPED') {
                             this.status = 'koneksi terputus';
                             this.error = 'Session berhenti. Silakan muat ulang QR.';
+                        } else if (e.status === 'STARTING') {
+                            this.status = 'starting';
+                            this.error = 'Session sedang dijalankan. Mohon ditunggu.';
                         }
                     });
             },

@@ -2,44 +2,25 @@
 
 namespace App\Services;
 
-use Codewithkyrian\Transformers\Pipelines\Pipeline;
-use Illuminate\Support\Facades\Cache;
-use function Codewithkyrian\Transformers\Pipelines\pipeline;
+use Illuminate\Support\Facades\Http;
+use UnexpectedValueException;
 
 /**
- * Service embedding teks memakai model Xenova/multilingual-e5-small
- * (384 dimensi, cocok untuk pencarian kata kunci + semantik).
+ * Service embedding teks melalui Ollama.
  */
 class EmbeddingService
 {
-    public const MODEL = 'Xenova/multilingual-e5-small';
+    public const MODEL = 'paraphrase-multilingual';
 
     /** Dimensi keluaran embedding model. */
     public const DIMENSIONS = 384;
 
-    protected ?Pipeline $pipeline = null;
-
     /**
-     * Muat pipeline feature-extraction sekali per proses worker.
-     */
-    public function pipeline(): Pipeline
-    {
-        return $this->pipeline ??= Cache::rememberForever(
-            'transformers-pipeline-e5-small',
-            fn () => pipeline(
-                task: 'feature-extraction',
-                modelName: self::MODEL,
-            ),
-        );
-    }
-
-    /**
-     * Embed satu teks. Teks pendek diberi prefiks "query: " untuk
-     * pencarian; teks panjang/dokumen diberi "passage: " saat disimpan.
+     * Embed satu teks.
      *
      * @return list<float> Vektor 384 dimensi.
      */
-    public function embed(string $text, string $prefix = 'query'): array
+    public function embed(string $text): array
     {
         $text = trim($text);
 
@@ -47,20 +28,22 @@ class EmbeddingService
             return array_fill(0, self::DIMENSIONS, 0.0);
         }
 
-        $output = $this->pipeline()("{$prefix}: {$text}", ['pooling' => 'mean']);
-
-        return $this->flatten($output);
+        return $this->requestEmbeddings([$text])[0];
     }
 
     /**
-     * Embed banyak teks sekaligus untuk disimpan sebagai passage.
+     * Embed banyak teks sekaligus.
      *
      * @param  list<string>  $texts
      * @return list<list<float>>
      */
-    public function embedMany(array $texts, string $prefix = 'passage'): array
+    public function embedMany(array $texts): array
     {
-        return array_map(fn (string $text) => $this->embed($text, $prefix), $texts);
+        if ($texts === []) {
+            return [];
+        }
+
+        return $this->requestEmbeddings(array_map(trim(...), $texts));
     }
 
     /**
@@ -90,30 +73,40 @@ class EmbeddingService
     }
 
     /**
-     * Ratakan hasil tensor nested pipeline menjadi vektor float.
-     *
-     * @return list<float>
+     * @param  list<string>  $inputs
+     * @return list<list<float>>
      */
-    protected function flatten(mixed $output): array
+    protected function requestEmbeddings(array $inputs): array
     {
-        $values = [];
+        $response = Http::connectTimeout(3)
+            ->timeout((int) config('services.ollama.timeout', 60))
+            ->post(rtrim((string) config('services.ollama.url'), '/').'/api/embed', [
+                'model' => config('services.ollama.model', self::MODEL),
+                'input' => $inputs,
+            ])
+            ->throw();
 
-        $walk = function (mixed $node) use (&$walk, &$values): void {
-            if (is_array($node)) {
-                foreach ($node as $item) {
-                    $walk($item);
+        $embeddings = $response->json('embeddings');
+
+        if (! is_array($embeddings) || count($embeddings) !== count($inputs)) {
+            throw new UnexpectedValueException('Ollama returned an invalid embedding response.');
+        }
+
+        foreach ($embeddings as $embedding) {
+            if (! is_array($embedding) || count($embedding) !== self::DIMENSIONS) {
+                throw new UnexpectedValueException('Ollama returned an embedding with an unexpected dimension.');
+            }
+
+            foreach ($embedding as $value) {
+                if (! is_numeric($value)) {
+                    throw new UnexpectedValueException('Ollama returned a non-numeric embedding value.');
                 }
-
-                return;
             }
+        }
 
-            if (is_numeric($node)) {
-                $values[] = (float) $node;
-            }
-        };
-
-        $walk($output);
-
-        return $values;
+        return array_map(
+            fn (array $embedding): array => array_map('floatval', array_values($embedding)),
+            array_values($embeddings),
+        );
     }
 }

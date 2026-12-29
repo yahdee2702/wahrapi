@@ -4,17 +4,17 @@ namespace App\Http\Middleware;
 
 use App\Models\WhatsappSession;
 use App\Services\WhatsappSessionService;
-use Illuminate\Support\Facades\Auth;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class VerifyWhatsappSesssionStep
 {
     public function __construct(
         private WhatsappSessionService $whatsappSessionService,
-    ) {
-    }
+    ) {}
+
     /**
      * Handle an incoming request.
      *
@@ -27,7 +27,7 @@ class VerifyWhatsappSesssionStep
 
         if ($session && $session instanceof WhatsappSession) {
             $routeName = $request->route()?->getName();
-            $expectedStep = 1;
+            $expectedStep = -1;
             if ($routeName && str_starts_with($routeName, 'koneksi.step')) {
                 $expectedStep = (int) str_replace('koneksi.step', '', $routeName);
             }
@@ -40,7 +40,6 @@ class VerifyWhatsappSesssionStep
         } else {
             $redirectRoute = $this->whatsappSessionService->redirectRoute($user);
         }
-
 
         if ($redirectRoute) {
             return redirect()->route($redirectRoute, $session ? ['session' => $session->session_name] : []);

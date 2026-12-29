@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Kolom vektor untuk pencarian semantik (MariaDB 11.7+ punya tipe VECTOR
- * dan fungsi VEC_DISTANCE_COSINE). Embedding Xenova/multilingual-e5-small
- * berdimensi 384.
+ * dan fungsi VEC_DISTANCE_COSINE). Model Ollama paraphrase-multilingual
+ * menghasilkan vektor 384 dimensi.
  */
 return new class extends Migration
 {

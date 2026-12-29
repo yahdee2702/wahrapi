@@ -11,7 +11,7 @@ use App\Models\Message;
  *
  * Strategi dua tahap:
  * 1. Heuristik kata kunci Indonesia (murah, jalan tanpa model).
- * 2. Semantik via EmbeddingService (Xenova/multilingual-e5-small) bila tersedia.
+ * 2. Semantik via EmbeddingService (Ollama) bila tersedia.
  */
 class TaskDetectionService
 {
@@ -172,8 +172,8 @@ class TaskDetectionService
                 'Tolong kerjakan soal ini sebelum kelas berikutnya',
             ];
 
-            $exampleVectors = $this->embeddings->embedMany($examples, 'passage');
-            $queryVector = $this->embeddings->embed($text, 'query');
+            $exampleVectors = $this->embeddings->embedMany($examples);
+            $queryVector = $this->embeddings->embed($text);
 
             $best = 0.0;
 
@@ -183,7 +183,7 @@ class TaskDetectionService
 
             return $best;
         } catch (\Throwable) {
-            // Model belum terunduh / lingkungan tanpa ONNX: fallback ke heuristik saja.
+            // Model belum tersedia atau Ollama tidak merespons: fallback ke heuristik saja.
             return 0.0;
         }
     }

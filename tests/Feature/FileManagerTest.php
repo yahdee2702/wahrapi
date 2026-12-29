@@ -4,8 +4,11 @@ namespace Tests\Feature;
 
 use App\Models\Attachment;
 use App\Models\Chat;
+use App\Models\Message;
 use App\Models\User;
+use App\Services\EmbeddingService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -95,6 +98,81 @@ class FileManagerTest extends TestCase
             ->assertDontSee('Materi_P5.pdf');
     }
 
+    public function test_semantic_search_ranks_only_own_indexed_files_and_respects_filters(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['ollama:11434/api/embed' => Http::response([
+            'embeddings' => [array_replace(array_fill(0, EmbeddingService::DIMENSIONS, 0), [0 => 1])],
+        ])]);
+
+        $matching = $this->createAttachment($this->chat, 'Diagram.pdf', 'application/pdf');
+        $matching->update(['embedding' => array_replace(array_fill(0, EmbeddingService::DIMENSIONS, 0), [0 => 1])]);
+        $unrelated = $this->createAttachment($this->chat, 'Catatan.pdf', 'application/pdf');
+        $unrelated->update(['embedding' => array_replace(array_fill(0, EmbeddingService::DIMENSIONS, 0), [1 => 1])]);
+        $this->createAttachment($this->chat, 'TanpaIndeks.pdf', 'application/pdf');
+        $otherChat = $this->createChat(User::factory()->create(), 'Milik Orang Lain');
+        $other = $this->createAttachment($otherChat, 'Rahasia.pdf', 'application/pdf');
+        $other->update(['embedding' => array_replace(array_fill(0, EmbeddingService::DIMENSIONS, 0), [0 => 1])]);
+
+        Livewire::actingAs($this->user)
+            ->test('livewire.file-manager')
+            ->set('search', 'relasi basis data')
+            ->call('setSearchMode', 'semantic')
+            ->assertSee('Diagram.pdf')
+            ->assertDontSee('Catatan.pdf')
+            ->assertDontSee('TanpaIndeks.pdf')
+            ->assertDontSee('Rahasia.pdf')
+            ->call('setType', 'image')
+            ->assertDontSee('Diagram.pdf');
+
+        Http::assertSent(fn ($request) => $request['input'] === ['relasi basis data']);
+    }
+
+    public function test_semantic_search_keeps_session_filter_and_page_selection_isolation(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['ollama:11434/api/embed' => Http::response([
+            'embeddings' => [array_replace(array_fill(0, EmbeddingService::DIMENSIONS, 0), [0 => 1])],
+        ])]);
+        $vector = array_replace(array_fill(0, EmbeddingService::DIMENSIONS, 0), [0 => 1]);
+        $first = $this->createAttachment($this->chat, 'Satu.pdf', 'application/pdf', 'isi');
+        $first->update(['embedding' => $vector]);
+        $otherChat = $this->createChat($this->user, 'Kuliah Kedua');
+        $second = $this->createAttachment($otherChat, 'Dua.pdf', 'application/pdf', 'isi');
+        $second->update(['embedding' => $vector]);
+
+        Livewire::actingAs($this->user)
+            ->test('livewire.file-manager')
+            ->set('search', 'konsep database')
+            ->call('setSearchMode', 'semantic')
+            ->assertSee('Satu.pdf')
+            ->assertSee('Dua.pdf')
+            ->call('toggleSelectAll')
+            ->set('session', (string) $otherChat->whatsapp_session_id)
+            ->assertSee('Dua.pdf')
+            ->assertDontSee('Satu.pdf')
+            ->assertSet('selected', []);
+
+        Http::assertSentCount(3);
+    }
+
+    public function test_semantic_search_falls_back_to_keyword_when_ollama_is_unavailable(): void
+    {
+        Http::preventStrayRequests();
+        Http::fake(['ollama:11434/api/embed' => Http::response(['error' => 'unavailable'], 503)]);
+        $this->createAttachment($this->chat, 'Algoritma.pdf', 'application/pdf');
+
+        Livewire::actingAs($this->user)
+            ->test('livewire.file-manager')
+            ->set('search', 'Algoritma')
+            ->call('setSearchMode', 'semantic')
+            ->assertSee('Algoritma.pdf')
+            ->assertSet('semanticSearchUnavailable', true)
+            ->assertSee('Pencarian semantik belum tersedia');
+
+        Http::assertSentCount(1);
+    }
+
     public function test_user_can_download_own_file_but_not_others(): void
     {
         $own = $this->createAttachment($this->chat, 'Materi_P5.pdf', 'application/pdf', 'isi materi');
@@ -155,7 +233,7 @@ class FileManagerTest extends TestCase
         ]);
     }
 
-    private function createMessage(Chat $chat, ?string $body = null): \App\Models\Message
+    private function createMessage(Chat $chat, ?string $body = null): Message
     {
         return $chat->messages()->create([
             'user_id' => $chat->user_id,

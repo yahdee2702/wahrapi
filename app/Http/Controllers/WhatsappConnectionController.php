@@ -15,8 +15,7 @@ class WhatsappConnectionController extends Controller
     public function __construct(
         private WhatsappSessionService $whatsappSessionService,
         private WahaClient $wahaClient,
-    ) {
-    }
+    ) {}
 
     public function index()
     {
@@ -31,6 +30,7 @@ class WhatsappConnectionController extends Controller
             ->whereNull('completed_at')
             ->first()
             ?: $this->whatsappSessionService->createNewSesssion($user);
+
         return redirect()->route('koneksi.step1', ['session' => $session]);
     }
 
@@ -39,7 +39,8 @@ class WhatsappConnectionController extends Controller
         return view('koneksi.edit', compact('session'));
     }
 
-    public function update(Request $request, WhatsappSession $session) {
+    public function update(Request $request, WhatsappSession $session)
+    {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
         ]);
@@ -51,7 +52,8 @@ class WhatsappConnectionController extends Controller
         return redirect()->route('koneksi.index');
     }
 
-    public function destroy(WhatsappSession $session) {
+    public function destroy(WhatsappSession $session)
+    {
         $this->wahaClient->deleteSession($session->session_name);
         $session->delete();
 
@@ -66,6 +68,7 @@ class WhatsappConnectionController extends Controller
             $this->whatsappSessionService->prepareSession($session);
         } catch (HttpException $e) {
             $session->delete();
+
             return view('koneksi.step-qr');
         } catch (\Exception $e) {
             return view('koneksi.step-qr');
@@ -93,9 +96,11 @@ class WhatsappConnectionController extends Controller
         ]);
     }
 
-    public function indexStep2(WhatsappSession $session)
+    public function indexStep2(Request $request, WhatsappSession $session)
     {
-        $this->whatsappSessionService->syncChats($session);
+        $refresh = (bool) $request->input('refresh', false);
+        \Log::info($refresh);
+        $this->whatsappSessionService->syncChats($session, $refresh);
 
         return view('koneksi.step-pilih-kontak', compact('session'));
     }
@@ -105,7 +110,8 @@ class WhatsappConnectionController extends Controller
         return view('koneksi.step-selesai', compact('session'));
     }
 
-    public function finishStep(Request $request, WhatsappSession $session) {
+    public function finishStep(Request $request, WhatsappSession $session)
+    {
         $validated = $request->validate([
             'name' => 'required|string|max:255',
         ]);
@@ -127,12 +133,13 @@ class WhatsappConnectionController extends Controller
             return redirect()->route('koneksi.index');
         }
 
-        return redirect()->route('koneksi.step' . $next_step, ['session' => $session->session_name]);
+        return redirect()->route('koneksi.step'.$next_step, ['session' => $session->session_name]);
     }
 
-    public function retreatToStep(WhatsappSession $session, int $previous_step) {
+    public function retreatToStep(WhatsappSession $session, int $previous_step)
+    {
         $this->whatsappSessionService->retreatToStep($session, $previous_step);
 
-        return redirect()->route('koneksi.step' . $previous_step, ['session' => $session->session_name]);
+        return redirect()->route('koneksi.step'.$previous_step, ['session' => $session->session_name]);
     }
 }

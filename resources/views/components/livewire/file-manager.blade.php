@@ -4,12 +4,16 @@ use App\Models\Attachment;
 use App\Models\Message;
 use App\Models\Link;
 use App\Models\WhatsappSession;
+use App\Services\EmbeddingService;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Pagination\LengthAwarePaginator as Paginator;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Number;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\Component;
@@ -20,6 +24,11 @@ new class extends Component {
 
     #[Url(except: '')]
     public string $search = '';
+
+    #[Url(as: 'mode', except: 'keyword')]
+    public string $searchMode = 'keyword';
+
+    public bool $semanticSearchUnavailable = false;
 
     #[Url(except: 'all')]
     public string $type = 'all'; // 'all' | 'document' | 'image' | 'link' | 'other'
@@ -32,6 +41,14 @@ new class extends Component {
 
     public function updatedSearch(): void
     {
+        $this->semanticSearchUnavailable = false;
+        $this->resetList();
+    }
+
+    public function setSearchMode(string $mode): void
+    {
+        $this->searchMode = in_array($mode, ['keyword', 'semantic'], true) ? $mode : 'keyword';
+        $this->semanticSearchUnavailable = false;
         $this->resetList();
     }
 
@@ -43,6 +60,7 @@ new class extends Component {
     public function setType(string $type): void
     {
         $this->type = in_array($type, ['document', 'image', 'link', 'other'], true) ? $type : 'all';
+        $this->semanticSearchUnavailable = false;
         $this->resetList();
     }
 
@@ -104,17 +122,86 @@ new class extends Component {
     #[Computed]
     public function items(): LengthAwarePaginator
     {
+        if ($this->searchMode === 'semantic' && $this->search !== '' && $this->type !== 'link') {
+            try {
+                return $this->semanticItems(app(EmbeddingService::class));
+            } catch (Throwable $exception) {
+                Log::warning('Pencarian semantik file tidak tersedia.', ['exception' => $exception::class]);
+                $this->semanticSearchUnavailable = true;
+            }
+        }
+
         if ($this->type === 'link') {
             return $this->linkQuery()
                 ->when($this->search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
                     ->where('messages.body', 'like', "%{$this->search}%")
                     ->orWhere('chats.name', 'like', "%{$this->search}%")))
                 ->select('messages.id', 'messages.body', 'messages.sent_at', 'chats.name as chat_name')
+                ->withCasts(['sent_at' => 'datetime'])
                 ->orderByDesc('messages.sent_at')
                 ->paginate(10);
         }
 
         return $this->filteredAttachments()->paginate(10);
+    }
+
+    private function semanticItems(EmbeddingService $embeddings): LengthAwarePaginator
+    {
+        $queryVector = $embeddings->embed($this->search);
+        $query = $this->attachmentQuery()
+            ->when($this->type !== 'all', fn (Builder $builder) => $builder->ofType($this->type))
+            ->whereNotNull('attachments.embedding');
+
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            return $query
+                ->whereVectorSimilarTo('attachments.embedding', $queryVector, 0.5)
+                ->select([
+                    'attachments.id',
+                    'attachments.user_id',
+                    'attachments.message_id',
+                    'attachments.filename',
+                    'attachments.mime_type',
+                    'attachments.size',
+                    'attachments.disk',
+                    'attachments.path',
+                    'attachments.is_starred',
+                    'attachments.created_at',
+                    'attachments.updated_at',
+                    'chats.name as chat_name',
+                    'messages.sent_at',
+                ])
+                ->withCasts(['sent_at' => 'datetime'])
+                ->paginate(10);
+        }
+
+        $matches = $query
+            ->select('attachments.*', 'chats.name as chat_name', 'messages.sent_at')
+            ->withCasts(['sent_at' => 'datetime'])
+            ->get()
+            ->map(function (Attachment $attachment) use ($embeddings, $queryVector): ?Attachment {
+                $storedVector = $attachment->embedding;
+
+                if (! is_array($storedVector) || count($storedVector) !== EmbeddingService::DIMENSIONS) {
+                    return null;
+                }
+
+                $attachment->setAttribute('semantic_score', $embeddings->cosineSimilarity($queryVector, $storedVector));
+
+                return $attachment;
+            })
+            ->filter(fn (?Attachment $attachment): bool => $attachment !== null && $attachment->semantic_score >= 0.5)
+            ->sortByDesc('semantic_score')
+            ->values();
+
+        $page = Paginator::resolveCurrentPage();
+
+        return new Paginator(
+            $matches->forPage($page, 10)->values(),
+            $matches->count(),
+            10,
+            $page,
+            ['path' => Paginator::resolveCurrentPath()],
+        );
     }
 
     public function formatSize(int $bytes): string
@@ -176,7 +263,21 @@ new class extends Component {
                 ->where('attachments.filename', 'like', "%{$this->search}%")
                 ->orWhere('messages.body', 'like', "%{$this->search}%")
                 ->orWhere('chats.name', 'like', "%{$this->search}%")))
-            ->select('attachments.*', 'chats.name as chat_name', 'messages.sent_at')
+            ->select([
+                'attachments.id',
+                'attachments.user_id',
+                'attachments.message_id',
+                'attachments.filename',
+                'attachments.mime_type',
+                'attachments.size',
+                'attachments.disk',
+                'attachments.path',
+                'attachments.is_starred',
+                'attachments.created_at',
+                'attachments.updated_at',
+                'chats.name as chat_name',
+                'messages.sent_at',
+            ])
             ->withCasts(['sent_at' => 'datetime'])
             ->orderByDesc('messages.sent_at')
             ->orderByDesc('attachments.id');
@@ -235,9 +336,14 @@ new class extends Component {
     {{-- Pencarian & filter --}}
     <div class="flex flex-col gap-4">
         <div class="flex flex-wrap items-center gap-3">
-            <x-search wire:model.live.debounce.300ms="search"
+            <x-search wire:model.live.debounce.600ms="search"
                 class="w-full max-w-md max-md:[&_input]:min-h-11 max-md:[&_button]:right-0 max-md:[&_button]:flex max-md:[&_button]:size-11 max-md:[&_button]:items-center max-md:[&_button]:justify-center"
                 placeholder='Cari berdasarkan isi, mis. "modul praktikum minggu 10"' />
+
+            <div class="flex flex-wrap gap-2" role="group" aria-label="Mode pencarian">
+                <x-filter-chip class="max-md:min-h-11" label="Kata kunci" :active="$searchMode === 'keyword'" wire:click="setSearchMode('keyword')" />
+                <x-filter-chip class="max-md:min-h-11" label="Semantik" :active="$searchMode === 'semantic'" wire:click="setSearchMode('semantic')" />
+            </div>
 
             <div class="flex flex-wrap gap-2">
                 @foreach ($typeLabels as $value => $label)
@@ -245,6 +351,14 @@ new class extends Component {
                 @endforeach
             </div>
         </div>
+
+        @if ($search !== '' && $searchMode === 'semantic' && $type === 'link')
+            <p class="text-caption text-text-muted">Pencarian link tetap memakai kata kunci; pencarian semantik hanya untuk file.</p>
+        @elseif ($search !== '' && $searchMode === 'semantic' && $this->semanticSearchUnavailable)
+            <p class="text-caption text-status-warning" role="status">Pencarian semantik belum tersedia. Hasil kata kunci ditampilkan sementara; pastikan Ollama dan model embedding aktif.</p>
+        @elseif ($searchMode === 'semantic' && $search !== '')
+            <p class="text-caption text-text-muted">Hasil file diurutkan berdasarkan kemiripan makna.</p>
+        @endif
 
         {{-- Ringkasan per jenis --}}
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -257,7 +371,7 @@ new class extends Component {
         </div>
     </div>
 
-    <div class="flex flex-col gap-8" wire:loading.class="opacity-60" wire:target="search, setType, session, gotoPage, nextPage, previousPage">
+    <div class="flex flex-col gap-8" wire:loading.class="opacity-60" wire:target="search, setSearchMode, setType, session, gotoPage, nextPage, previousPage">
         {{-- File terbaru --}}
         @if ($type !== 'link' && $search === '' && $this->recentFiles->isNotEmpty())
             <section class="flex flex-col gap-4">
@@ -367,7 +481,9 @@ new class extends Component {
                 @empty
                     <tr>
                         <td colspan="6" class="p-8 text-center">
-                            @if ($search !== '' || $type !== 'all')
+                            @if ($searchMode === 'semantic' && $search !== '' && $type !== 'link' && ! $this->semanticSearchUnavailable)
+                                <p class="text-body text-text-muted">Belum ada file dengan kemiripan makna yang cukup. File lama bisa diindeks dengan perintah backfill embedding.</p>
+                            @elseif ($search !== '' || $type !== 'all')
                                 <p class="text-body text-text-muted">Tidak ada {{ $type === 'link' ? 'link' : 'file' }} yang cocok dengan pencarian atau filter.</p>
                             @elseif ($this->sessions->isEmpty())
                                 <div class="flex flex-col items-center gap-3">

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Jobs\IndexAttachmentEmbedding;
 use App\Models\Attachment;
 use App\Models\Chat;
 use App\Models\Message;
@@ -11,6 +12,7 @@ use App\Models\WhatsappSession;
 use App\Services\WahaMessageService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -110,6 +112,7 @@ class WahaMessageServiceTest extends TestCase
             'whatsapp_id' => '628987654321@c.us',
         ]);
         Storage::fake('local');
+        Queue::fake([IndexAttachmentEmbedding::class]);
         Http::fake();
 
         $payload = $this->payload('MSG-MEDIA', 'Tugas dikumpulkan Jumat');
@@ -127,6 +130,7 @@ class WahaMessageServiceTest extends TestCase
         $this->assertNull($attachment->path);
         $this->assertSame(0, Task::query()->where('user_id', $user->id)->count());
         Http::assertNothingSent();
+        Queue::assertPushed(IndexAttachmentEmbedding::class, fn (IndexAttachmentEmbedding $job) => $job->attachment->is($attachment));
     }
 
     public function test_mengunduh_media_saat_preferensi_aktif(): void
@@ -137,6 +141,7 @@ class WahaMessageServiceTest extends TestCase
             'whatsapp_id' => '628987654321@c.us',
         ]);
         Storage::fake('local');
+        Queue::fake([IndexAttachmentEmbedding::class]);
         Http::fake(['*/api/files/materi.pdf' => Http::response('isi file', 200)]);
 
         $payload = $this->payload('MSG-MEDIA-AKTIF', 'Materi perkuliahan');
@@ -153,6 +158,7 @@ class WahaMessageServiceTest extends TestCase
         Storage::disk('local')->assertExists($attachment->path);
         $this->assertSame('isi file', Storage::disk('local')->get($attachment->path));
         Http::assertSentCount(1);
+        Queue::assertPushed(IndexAttachmentEmbedding::class, fn (IndexAttachmentEmbedding $job) => $job->attachment->is($attachment));
     }
 
     public function test_membuat_tugas_terdeteksi_dari_pesan_berkata_kunci(): void

@@ -4,8 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
-use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -31,14 +31,14 @@ class Chat extends Model
     /**
      * Batasi chat hanya yang dilacak pengguna, jadi hanya pesannya yang disimpan.
      *
-     * @param Builder<$this> $query
+     * @param  Builder<$this>  $query
      * @return Builder<$this>
      */
     #[Scope]
     protected function tracked(Builder $query): Builder
     {
-        return $query->where('is_tracked', true)
-            ->where('priority', '>=', 0);
+        return $query->where('is_tracked', true);
+        // ->where('priority', '>=', 0);
     }
 
     /**

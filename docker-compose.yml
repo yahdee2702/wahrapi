@@ -12,6 +12,9 @@ services:
       APP_KEY: ${APP_KEY}
       WAHA_URL: http://waha:3000
       WAHA_API_KEY: ${WAHA_API_KEY}
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-paraphrase-multilingual}
+      OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-60}
       BROADCAST_CONNECTION: reverb
       REVERB_APP_ID: ${REVERB_APP_ID}
       REVERB_APP_KEY: ${REVERB_APP_KEY}
@@ -26,6 +29,8 @@ services:
       mariadb:
         condition: service_healthy
         required: false
+      ollama:
+        condition: service_healthy
 
   mariadb:
     image: mariadb:11.8
@@ -43,6 +48,18 @@ services:
       timeout: 5s
       retries: 30
       start_period: 10s
+
+  ollama:
+    image: ollama/ollama:latest
+    restart: unless-stopped
+    volumes:
+      - ollama_models:/root/.ollama
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 15s
 
   waha:
     image: ${WAHA_IMAGE:-devlikeapro/waha:latest}
@@ -67,3 +84,4 @@ volumes:
   db_data:
   waha_sessions:
   waha_media:
+  ollama_models:

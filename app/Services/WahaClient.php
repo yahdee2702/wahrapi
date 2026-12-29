@@ -35,7 +35,6 @@ class WahaClient
         $this->baseUrl = rtrim($baseUrl, '/');
         $this->apiKey = $apiKey ?? config('waha.api_key');
         $this->timeout = $timeout ?? (int) config('waha.timeout', 30);
-        $this->timeout = 30;
     }
 
     /**
@@ -129,7 +128,8 @@ class WahaClient
      *
      * @param  string  $session  Nama sesi.
      */
-    public function logoutSession(string $session): Response {
+    public function logoutSession(string $session): Response
+    {
         return $this->client()->post("/api/sessions/{$session}/logout");
     }
 
@@ -194,13 +194,15 @@ class WahaClient
     }
 
     /**
-     * Mengambil daftar seluruh percakapan (chat) pada sesi tertentu.
+     * Mengambil daftar percakapan (chat) pada sesi tertentu, diurutkan dari pesan terbaru.
      *
      * @param  string  $session  Nama sesi.
+     * @param  int  $limit  Jumlah maksimal chat yang diambil.
+     * @param  int  $offset  Jumlah chat yang dilewati untuk pagination.
      */
-    public function getChats(string $session): Response
+    public function getChats(string $session, int $limit = 30, int $offset = 0): Response
     {
-        return $this->client()->get("/api/{$session}/chats");
+        return $this->client()->get("/api/{$session}/chats?limit={$limit}&offset={$offset}");
     }
 
     /**

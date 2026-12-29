@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Jobs\IndexAttachmentEmbedding;
 use App\Models\Attachment;
 use App\Models\Chat;
 use App\Models\Link;
@@ -9,6 +10,7 @@ use App\Models\Message;
 use App\Models\Task;
 use App\Models\WhatsappSession;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -106,7 +108,7 @@ class WahaMessageService
             ? $this->downloadMedia($message, $filename, $url)
             : null;
 
-        Attachment::firstOrCreate(
+        $attachment = Attachment::firstOrCreate(
             ['message_id' => $message->id, 'filename' => $filename],
             [
                 'user_id' => $message->user_id,
@@ -116,6 +118,17 @@ class WahaMessageService
                 'path' => $path,
             ],
         );
+
+        if ($attachment->wasRecentlyCreated) {
+            try {
+                IndexAttachmentEmbedding::dispatch($attachment);
+            } catch (\Throwable $exception) {
+                Log::warning('Gagal menjadwalkan embedding lampiran.', [
+                    'attachment_id' => $attachment->id,
+                    'exception' => $exception::class,
+                ]);
+            }
+        }
     }
 
     /**
@@ -212,7 +225,6 @@ class WahaMessageService
             $task->forceFill([
                 'embedding' => $this->embeddings->embed(
                     $task->title."\n".$task->course,
-                    'passage',
                 ),
             ])->save();
         } catch (\Throwable) {

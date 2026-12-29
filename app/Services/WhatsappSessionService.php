@@ -5,7 +5,6 @@ namespace App\Services;
 use App\Models\Chat;
 use App\Models\User;
 use App\Models\WhatsappSession;
-use App\Services\WahaClient;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
@@ -20,21 +19,21 @@ class WhatsappSessionService
     /**
      * Inisialisasi service dengan WahaClient.
      *
-     * @param WahaClient $wahaClient Client HTTP untuk berkomunikasi dengan WAHA API.
+     * @param  WahaClient  $wahaClient  Client HTTP untuk berkomunikasi dengan WAHA API.
      */
     public function __construct(private WahaClient $wahaClient) {}
 
     /**
      * Membuat sesi WhatsApp baru di database dan mendaftarkannya ke WAHA.
      *
-     * @param User $user Pengguna pemilik sesi.
-     * @return WhatsappSession|null
+     * @param  User  $user  Pengguna pemilik sesi.
+     *
      * @throws \Exception Jika gagal membuat sesi di WAHA.
      */
     public function createNewSesssion(User $user): ?WhatsappSession
     {
         $initials = $user->name ? Str::initials($user->name, true) : substr(uniqid(), -4);
-        $sessionName = $initials . '-' . uniqid();
+        $sessionName = $initials.'-'.uniqid();
         $secretHash = Str::random(64);
         $session = WhatsappSession::create([
             'user_id' => Auth::id(),
@@ -62,13 +61,14 @@ class WhatsappSessionService
     /**
      * Mendaftarkan sesi ke WAHA beserta konfigurasi webhook.
      *
-     * @param string $sessionName Nama sesi yang didaftarkan
-     * @param string $secretHash Hash untuk header webhook; divalidasi ketika pesan dari webhook masuk
-     * @return Response
+     * @param  string  $sessionName  Nama sesi yang didaftarkan
+     * @param  string  $secretHash  Hash untuk header webhook; divalidasi ketika pesan dari webhook masuk
      */
-    public function createWahaSession(string $sessionName, string $secretHash): Response {
+    public function createWahaSession(string $sessionName, string $secretHash): Response
+    {
         $webhookUrl = rtrim(config('waha.webhook_base'), '/')
-            . route('webhooks.waha', ['session' => $sessionName], false);
+            .route('webhooks.waha', ['session' => $sessionName], false);
+
         return $this->wahaClient->createSession($sessionName, [
             'webhooks' => [
                 [
@@ -94,8 +94,8 @@ class WhatsappSessionService
     /**
      * Mengambil status terbaru sesi dari WAHA dan menyelaraskan state lokalnya.
      *
-     * @param WhatsappSession $session Model sesi WhatsApp.
-     * @return void
+     * @param  WhatsappSession  $session  Model sesi WhatsApp.
+     *
      * @throws HttpException Jika gagal mendapatkan informasi sesi dari WAHA.
      */
     public function prepareSession(WhatsappSession $session): void
@@ -114,14 +114,14 @@ class WhatsappSessionService
     /**
      * Menangani transisi status atau memulai ulang sesi berdasarkan status dari WAHA.
      *
-     * @param WhatsappSession $session Model sesi WhatsApp.
-     * @param string $status Status sesi dari WAHA (misal: WORKING, SCAN_QR_CODE, STOPPED, FAILED).
-     * @return void
+     * @param  WhatsappSession  $session  Model sesi WhatsApp.
+     * @param  string  $status  Status sesi dari WAHA (misal: WORKING, SCAN_QR_CODE, STOPPED, FAILED).
      */
     public function restartSessionFromStatus(WhatsappSession $session, string $status): void
     {
         if ($status == 'WORKING') {
             $session->connect();
+
             return;
         }
 
@@ -143,9 +143,9 @@ class WhatsappSessionService
     /**
      * Memvalidasi lalu memindahkan sesi ke langkah (step) berikutnya.
      *
-     * @param WhatsappSession $session Model sesi WhatsApp.
-     * @param int $nextStep Nomor langkah tujuan.
-     * @return void
+     * @param  WhatsappSession  $session  Model sesi WhatsApp.
+     * @param  int  $nextStep  Nomor langkah tujuan.
+     *
      * @throws \Exception Jika syarat perpindahan step tidak terpenuhi.
      */
     public function proceedToStep(WhatsappSession $session, int $nextStep): void
@@ -158,9 +158,9 @@ class WhatsappSessionService
     /**
      * Memeriksa apakah sesi memenuhi syarat untuk berpindah ke langkah tertentu.
      *
-     * @param WhatsappSession $session Model sesi WhatsApp.
-     * @param int $nextStep Nomor langkah tujuan.
-     * @return void
+     * @param  WhatsappSession  $session  Model sesi WhatsApp.
+     * @param  int  $nextStep  Nomor langkah tujuan.
+     *
      * @throws \Exception Jika validasi langkah gagal atau step tidak valid.
      */
     public function canProceedToStep(WhatsappSession $session, int $nextStep): void
@@ -171,7 +171,7 @@ class WhatsappSessionService
             $wahaRes = $this->wahaClient->getSession($session->session_name);
             $status = $wahaRes->json('status');
 
-            if (!$session->connected_at || $status != 'WORKING') {
+            if (! $session->connected_at || $status != 'WORKING') {
                 $this->restartSessionFromStatus($session, $status);
                 throw new \Exception('Tidak dapat melanjutkan ke step 2');
             }
@@ -183,12 +183,12 @@ class WhatsappSessionService
                 ->tracked()
                 ->exists();
 
-            if (!$tracked_chats) {
+            if (! $tracked_chats) {
                 throw new \Exception('Tidak dapat melanjutkan ke step 3');
             }
 
             return;
-        } else if ($nextStep == 4) {
+        } elseif ($nextStep == 4) {
             // Verifikasi step 3 - Cek jika step sebelumnya sudah dilakukan
             if ($currentStep != 3) {
                 throw new \Exception('Tidak dapat menyelesaikan step jika step sebelumnya belum selesai');
@@ -203,9 +203,9 @@ class WhatsappSessionService
     /**
      * Memvalidasi lalu memindahkan sesi ke langkah (step) sebelumnya.
      *
-     * @param WhatsappSession $session Model sesi WhatsApp.
-     * @param int $previousStep Nomor langkah tujuan.
-     * @return void
+     * @param  WhatsappSession  $session  Model sesi WhatsApp.
+     * @param  int  $previousStep  Nomor langkah tujuan.
+     *
      * @throws \Exception Jika syarat perpindahan step tidak terpenuhi.
      */
     public function retreatToStep(WhatsappSession $session, int $previousStep): void
@@ -218,9 +218,9 @@ class WhatsappSessionService
     /**
      * Memeriksa apakah sesi memenuhi syarat untuk kembali ke langkah sebelumnya.
      *
-     * @param WhatsappSession $session Model sesi WhatsApp.
-     * @param int $previousStep Nomor langkah tujuan.
-     * @return void
+     * @param  WhatsappSession  $session  Model sesi WhatsApp.
+     * @param  int  $previousStep  Nomor langkah tujuan.
+     *
      * @throws \Exception Jika validasi langkah gagal atau step tidak valid.
      */
     public function canRetreatToStep(WhatsappSession $session, int $previousStep): void
@@ -234,20 +234,21 @@ class WhatsappSessionService
             } catch (\Exception $_) {
                 throw new \Exception('Tidak dapat mundur ke step 1');
             }
+
             return;
         } elseif ($current_step == 3 && $previousStep == 2) {
             return;
         }
 
-        throw new \Exception("Step tidak valid");
+        throw new \Exception('Step tidak valid');
     }
 
     /**
      * Menentukan nama route tujuan redirect berdasarkan ketersediaan dan kelengkapan sesi pengguna.
      *
-     * @param User $user Pengguna yang sedang aktif.
-     * @param WhatsappSession|null $session Sesi spesifik yang sedang diakses (opsional).
-     * @param int|null $expectedStep Nomor step yang diharapkan pada halaman saat ini.
+     * @param  User  $user  Pengguna yang sedang aktif.
+     * @param  WhatsappSession|null  $session  Sesi spesifik yang sedang diakses (opsional).
+     * @param  int|null  $expectedStep  Nomor step yang diharapkan pada halaman saat ini.
      * @return string|null Nama route redirect, atau null jika tidak perlu redirect.
      */
     public function redirectRoute(User $user, ?WhatsappSession $session = null, ?int $expectedStep = null): ?string
@@ -256,54 +257,49 @@ class WhatsappSessionService
             return $this->redirectRouteByStep($session, $expectedStep);
         }
 
-        $completed_sessions = WhatsappSession::where('user_id', $user->id)
-            ->whereNotNull('completed_at')
-            ->exists();
+        $sessions = WhatsappSession::where('user_id', $user->id)->exists();
 
-        if ($completed_sessions) {
+        if ($sessions) {
             return null;
         }
 
-        return "koneksi.create";
+        return 'koneksi.create';
     }
 
     /**
      * Menentukan nama route redirect berdasarkan step sesi saat ini dan step yang diharapkan.
      *
-     * @param WhatsappSession $session Model sesi WhatsApp.
-     * @param int $expectedStep Nomor step yang diharapkan pada halaman saat ini.
+     * @param  WhatsappSession  $session  Model sesi WhatsApp.
+     * @param  int  $expectedStep  Nomor step yang diharapkan pada halaman saat ini.
      * @return string|null Nama route redirect, atau null jika tidak perlu redirect.
      */
     public function redirectRouteByStep(WhatsappSession $session, int $expectedStep): ?string
     {
-        $currentStep = $session->current_step;
-        if ($currentStep != 1 && ($session->status != 'connected' || !$session->connected_at)) {
+        $currentStep = (int) $session->current_step;
+        $isConnected = $session->status === 'connected' && ! empty($session->connected_at);
+        \Log::info('Expected:'.$expectedStep);
+
+        if (! $isConnected) {
+            return $expectedStep === 1 ? null : 'koneksi.step1';
+        }
+
+        if ($currentStep === 4 && empty($session->completed_at)) {
+            return $expectedStep === 3 ? null : 'koneksi.step3';
+        }
+
+        if ($currentStep === $expectedStep) {
             return null;
         }
 
-        if ($currentStep == $expectedStep) {
-            return null;
-        }
-
-        if ($currentStep == 4) {
-            if (!$session->completed_at && $expectedStep != 3) {
-                return 'koneksi.step3';
-            }
-            return null;
-        }
-
-        if ($currentStep == 1 && $session->status == 'connected' && $session->connected_at) {
-            return null;
-        }
-
-        return 'koneksi.step' . $session->current_step;
+        return 'koneksi.step'.$currentStep;
     }
 
     /**
      * Mengambil gambar QR code dari WAHA dalam format base64.
      *
-     * @param WhatsappSession $session Model sesi WhatsApp.
+     * @param  WhatsappSession  $session  Model sesi WhatsApp.
      * @return array{mime_type: string, data: string}
+     *
      * @throws \Exception Jika status sesi bukan SCAN_QR_CODE atau gagal mengambil QR dari WAHA.
      */
     public function generateQr(WhatsappSession $session): array
@@ -326,7 +322,7 @@ class WhatsappSessionService
             throw new \Exception('Gagal mengambil QR code dari WAHA');
         }
 
-        $mimeType = !empty($wahaRes->header('Content-Type')) ? $wahaRes->header('Content-Type') : 'image/png';
+        $mimeType = ! empty($wahaRes->header('Content-Type')) ? $wahaRes->header('Content-Type') : 'image/png';
         $data = base64_encode($wahaRes->body());
 
         return [
@@ -338,9 +334,8 @@ class WhatsappSessionService
     /**
      * Menyinkronkan daftar percakapan (chat) dari WAHA ke database lokal dengan cache 5 menit.
      *
-     * @param WhatsappSession $session Model sesi WhatsApp.
-     * @param bool $refresh Jika true, menghapus cache sebelum melakukan sinkronisasi ulang.
-     * @return void
+     * @param  WhatsappSession  $session  Model sesi WhatsApp.
+     * @param  bool  $refresh  Jika true, menghapus cache sebelum melakukan sinkronisasi ulang.
      */
     public function syncChats(WhatsappSession $session, bool $refresh = false): void
     {
@@ -353,8 +348,9 @@ class WhatsappSessionService
             Cache::forget($cacheKey);
         }
 
-        if (!Cache::has($cacheKey)) {
+        if (! Cache::has($cacheKey)) {
             $wahaRes = $this->wahaClient->getChats($sessionName);
+            \Log::info($wahaRes);
 
             if ($wahaRes->failed()) {
                 return;
@@ -363,7 +359,7 @@ class WhatsappSessionService
             $datum = $wahaRes->json() ?? [];
 
             foreach ($datum as $data) {
-                if (!isset($data['id']['user'])) {
+                if (! isset($data['id']['user'])) {
                     continue;
                 }
 
