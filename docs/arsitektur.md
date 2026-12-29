@@ -12,7 +12,7 @@ Konfigurasi ada di `.env.docker` (dibuat otomatis, jangan di-commit). Dev memaka
 
 Opsi dev: isi `DEV_DB_HOST=host.docker.internal` untuk memakai MariaDB yang sudah ada di komputer dan melewati container MariaDB.
 
-Dari dalam jaringan Docker: Laravel ke WAHA lewat `http://waha:3000`, WAHA ke Laravel lewat `http://app:8080`, dan Laravel ke Ollama lewat `http://ollama:11434`. Variabel `WAHA_URL`, `WAHA_API_KEY`, dan `OLLAMA_MODEL` diteruskan ke Laravel. Model `paraphrase-multilingual` (384 dimensi) harus sudah diimpor ke volume Ollama pada tiap lingkungan (dev/prod); Compose tidak menarik atau membuatnya otomatis. Periksa dengan `docker compose -p wahrapi-dev --env-file .env.docker -f docker-compose.yml -f docker-compose.dev.yml exec ollama ollama list` (sesuaikan nama project dari `COMPOSE_PROJECT_NAME`).
+Dari dalam jaringan Docker: Laravel ke WAHA lewat `http://waha:3000`, WAHA ke Laravel lewat `http://app:8080`, dan Laravel ke Ollama lewat `http://ollama:11434`. Variabel `WAHA_URL`, `WAHA_API_KEY`, dan `OLLAMA_MODEL` diteruskan ke Laravel. Model `paraphrase-multilingual` (768 dimensi) harus sudah diimpor ke volume Ollama pada tiap lingkungan (dev/prod); Compose tidak menarik atau membuatnya otomatis. Periksa dengan `docker compose -p wahrapi-dev --env-file .env.docker -f docker-compose.yml -f docker-compose.dev.yml exec ollama ollama list` (sesuaikan nama project dari `COMPOSE_PROJECT_NAME`).
 
 ## Alur data
 1. Pengguna login (nomor WhatsApp + OTP), lalu scan QR di halaman Koneksi. WAHA menjalankan session untuk pengguna itu.
@@ -35,7 +35,7 @@ Semua tabel data punya kepemilikan per pengguna dan semua query dibatasi ke peng
 
 ## Pencarian
 1. Tahap awal: kata kunci dengan FULLTEXT di MariaDB, filter chat, pengirim, tanggal, jenis file.
-2. Tahap lanjut (opsional): pencarian semantik. Laravel 13.28 ke atas mendukung kolom `vector` dan `whereVectorSimilarTo` untuk MariaDB 11.7 ke atas. Embedding saat ini memakai API `/api/embed` Ollama dengan model lokal `paraphrase-multilingual` (384 dimensi); model lain harus menghasilkan dimensi yang sama agar cocok dengan kolom yang sudah ada. Ekstraksi teks PDF/DOCX/PPTX dengan Apache Tika. Gabungkan pesan berdekatan sebelum dibuat embedding, dan tetap sediakan pencarian kata kunci. Uji model dengan chat berbahasa Indonesia. Vektor lama dari model E5 tidak bisa dibandingkan dengan vektor model baru; buat ulang embedding data lama sebelum mengaktifkan pencarian semantik berdasarkan data tersebut.
+2. Tahap lanjut (opsional): pencarian semantik. Laravel 13.28 ke atas mendukung kolom `vector` dan `whereVectorSimilarTo` untuk MariaDB 11.7 ke atas. Embedding saat ini memakai API `/api/embed` Ollama dengan model lokal `paraphrase-multilingual` (768 dimensi); model lain harus menghasilkan dimensi yang sama agar cocok dengan kolom yang sudah ada. Ekstraksi teks PDF/DOCX/PPTX dengan Apache Tika. Gabungkan pesan berdekatan sebelum dibuat embedding, dan tetap sediakan pencarian kata kunci. Uji model dengan chat berbahasa Indonesia. Vektor lama dari model E5 tidak bisa dibandingkan dengan vektor model baru; buat ulang embedding data lama sebelum mengaktifkan pencarian semantik berdasarkan data tersebut.
 
 ## Catatan teknis
 - Laravel di dev memakai user `www-data` yang UID/GID-nya disamakan dengan user host.

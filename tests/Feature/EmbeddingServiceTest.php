@@ -14,12 +14,12 @@ class EmbeddingServiceTest extends TestCase
     {
         Http::preventStrayRequests();
         Http::fake(['ollama:11434/api/embed' => Http::response([
-            'embeddings' => [array_fill(0, 384, 0.5)],
+            'embeddings' => [array_fill(0, EmbeddingService::DIMENSIONS, 0.5)],
         ])]);
 
         $vector = app(EmbeddingService::class)->embed('Tugas kuliah');
 
-        $this->assertSame(384, count($vector));
+        $this->assertSame(768, count($vector));
         $this->assertSame(0.5, $vector[0]);
         Http::assertSent(fn ($request) => $request->url() === 'http://ollama:11434/api/embed'
             && $request['model'] === 'paraphrase-multilingual'
@@ -30,7 +30,7 @@ class EmbeddingServiceTest extends TestCase
     {
         Http::preventStrayRequests();
         Http::fake(['ollama:11434/api/embed' => Http::response([
-            'embeddings' => [array_fill(0, 384, 1), array_fill(0, 384, 2)],
+            'embeddings' => [array_fill(0, EmbeddingService::DIMENSIONS, 1), array_fill(0, EmbeddingService::DIMENSIONS, 2)],
         ])]);
 
         $vectors = app(EmbeddingService::class)->embedMany(['Satu', 'Dua']);
@@ -48,7 +48,7 @@ class EmbeddingServiceTest extends TestCase
         $vector = app(EmbeddingService::class)->embed('  ');
         $batch = app(EmbeddingService::class)->embedMany([]);
 
-        $this->assertSame(array_fill(0, 384, 0.0), $vector);
+        $this->assertSame(array_fill(0, EmbeddingService::DIMENSIONS, 0.0), $vector);
         $this->assertSame([], $batch);
         Http::assertNothingSent();
     }
@@ -61,6 +61,7 @@ class EmbeddingServiceTest extends TestCase
         ])]);
 
         $this->expectException(UnexpectedValueException::class);
+        $this->expectExceptionMessage('2 dimensions; expected 768');
 
         app(EmbeddingService::class)->embed('Tugas kuliah');
     }

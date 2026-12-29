@@ -13,12 +13,12 @@ class EmbeddingService
     public const MODEL = 'paraphrase-multilingual';
 
     /** Dimensi keluaran embedding model. */
-    public const DIMENSIONS = 384;
+    public const DIMENSIONS = 768;
 
     /**
      * Embed satu teks.
      *
-     * @return list<float> Vektor 384 dimensi.
+     * @return list<float> Vektor 768 dimensi.
      */
     public function embed(string $text): array
     {
@@ -94,7 +94,12 @@ class EmbeddingService
 
         foreach ($embeddings as $embedding) {
             if (! is_array($embedding) || count($embedding) !== self::DIMENSIONS) {
-                throw new UnexpectedValueException('Ollama returned an embedding with an unexpected dimension.');
+                throw new UnexpectedValueException(sprintf(
+                    'Ollama returned an embedding with %d dimensions; expected %d for model %s.',
+                    count($embedding),
+                    self::DIMENSIONS,
+                    (string) config('services.ollama.model', self::MODEL),
+                ));
             }
 
             foreach ($embedding as $value) {

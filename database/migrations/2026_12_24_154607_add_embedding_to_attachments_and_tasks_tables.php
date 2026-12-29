@@ -7,8 +7,8 @@ use Illuminate\Support\Facades\Schema;
 
 /**
  * Kolom vektor untuk pencarian semantik (MariaDB 11.7+ punya tipe VECTOR
- * dan fungsi VEC_DISTANCE_COSINE). Model Ollama paraphrase-multilingual
- * menghasilkan vektor 384 dimensi.
+ * dan fungsi VEC_DISTANCE_COSINE). Kolom awal 384 dimensi; migrasi
+ * berikutnya menyesuaikan ke 768 dimensi untuk model Ollama aktif.
  */
 return new class extends Migration
 {
