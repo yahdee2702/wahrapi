@@ -4,6 +4,7 @@ Website yang melacak chat dan file dari akun WhatsApp yang dikoneksi oleh penggu
 ## Daftar Isi
 - [Kelompok](#kelompok)
 - [Rumusan Masalah](#rumusan-masalah)
+- [Fitur Utama](#fitur-utama)
 - [Stack](#stack)
 - [Server](#server)
 - [Instalasi](#instalasi)
@@ -27,6 +28,27 @@ Dikarenakan ide ini digunakan untuk tugas akhir dua mata kuliah, akan ada dua ke
 ## Rumusan Masalah
 
 Ide ini muncul karena M. Yahdi Ilhamfahmi kesusahan untuk mengatur chat WhatsApp beliau (eits sudah tua aja) ketika mendapati banyak file ataupun percakapan penting yang keluar dari banyaknya grup kuliah. Masalah ini sudah membuat orang ini kewalahan, ditambah lagi chat WhatsApp yang membuat file lama tidak dapat diakses kembali. Dia pun frustasi dan mencoba membuat aplikasi yang dapat membantu menyelesaikan masalah ini.
+
+## Fitur Utama
+
+WAhRapi membantu pengguna mengumpulkan dan menelusuri percakapan serta file dari chat WhatsApp yang dipilih. Fitur yang telah tersedia antara lain:
+
+- **Login dengan OTP WhatsApp** — kode sekali pakai dikirim lewat WAHA untuk masuk ke aplikasi.
+- **Koneksi WhatsApp bertahap** — hubungkan akun dengan QR, sinkronkan daftar chat, lalu pilih grup atau kontak yang ingin dilacak. Chat dapat dicari, difilter, dan diberi tingkat prioritas.
+- **Dashboard percakapan hanya-baca** — lihat daftar chat dan riwayat pesan yang tersimpan, serta panel media, dokumen, dan tautan. Aplikasi tidak menyediakan pengiriman atau balasan pesan.
+- **Penyimpanan pesan dan media otomatis** — pesan baru dari chat yang dilacak diproses melalui webhook. Pengunduhan media dapat diatur dari halaman pengaturan; file disimpan di storage lokal aplikasi.
+- **Manajer file** — telusuri lampiran dan tautan lintas chat, cari berdasarkan kata kunci, pratinjau atau unduh lampiran, dan unduh beberapa file sekaligus sebagai ZIP. Pencarian semantik tersedia jika layanan Ollama dan model embedding telah disiapkan.
+- **Deteksi dan pengelolaan tugas** — aplikasi dapat mendeteksi pesan yang mungkin berisi tugas. Hasil deteksi perlu dikonfirmasi pengguna sebelum masuk ke papan Kanban; tugas juga bisa dikelola secara manual.
+- **Pengaturan dan pengelolaan data** — atur unduhan media, deteksi tugas, notifikasi sesi terputus, serta masa retensi. Pengguna dapat menghapus data percakapan/tugas atau menghapus akun.
+- **Status koneksi waktu nyata** — perubahan status sesi WhatsApp dapat ditampilkan di aplikasi dan memberi notifikasi jika opsi terkait diaktifkan.
+
+### Batasan penting
+
+- Data hanya dikumpulkan setelah akun terhubung; riwayat sebelum koneksi tidak dijanjikan.
+- Hanya chat yang dipilih untuk dilacak yang diproses. Pastikan pilihan chat dan pengaturan unduhan sesuai kebutuhan.
+- WAHA adalah integrasi WhatsApp tidak resmi dan penggunaannya memiliki risiko terhadap akun WhatsApp.
+- Pencarian semantik dan tahap semantik deteksi tugas memerlukan Ollama. Tanpa Ollama, pencarian kata kunci dan deteksi berbasis kata kunci tetap dapat digunakan.
+- Deteksi otomatis apakah pengirim merupakan dosen, deteksi file duplikat/revisi, dan penandaan pesan/file penting belum tersedia sebagai alur pengguna yang lengkap.
 
 ## Stack
 
