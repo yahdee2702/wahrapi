@@ -169,7 +169,7 @@ class WhatsappSessionService
         if ($currentStep == 1 && $nextStep == 2) {
             // Verifikasi step 1 - Cek jika sudah konek
 
-            if (! $session->connected_at || $session->waha_status != 'WORKING') {
+            if (! $session->connected_at || $session->waha_status != 'working') {
                 $this->restartSessionFromStatus($session, $session->waha_status);
                 throw new \Exception('Tidak dapat melanjutkan ke step 2');
             }

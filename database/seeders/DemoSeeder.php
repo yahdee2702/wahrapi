@@ -25,7 +25,7 @@ class DemoSeeder extends Seeder
             [
                 'display_name' => 'Akun Demo',
                 'status' => 'connected',
-                'waha_status' => 'WORKING',
+                'waha_status' => 'working',
                 'current_step' => 3,
                 'secret_hash' => hash('sha256', 'demo-'.$user->id),
                 'connected_phone' => '6280000000001@s.whatsapp.net',
