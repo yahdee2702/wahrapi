@@ -50,7 +50,10 @@ class WhatsappSessionService
             if ($wahaRes->failed()) {
                 $session->delete();
                 $error = $wahaRes->json('message') ?: $wahaRes->json('error') ?: 'Gagal membuat session WhatsApp. Silakan coba lagi.';
-                throw new \Exception($error);
+                if (is_array($error)) {
+                    $error = implode(', ', $error);
+                }
+                throw new \Exception((string) $error);
             }
         } catch (\Exception $e) {
             $session->delete();
