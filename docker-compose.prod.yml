@@ -23,5 +23,10 @@ services:
       # WebSocket Reverb (dapat di-reverse-proxy oleh Nginx lewat path /app)
       - "0.0.0.0:${REVERB_FORWARD_PORT:-8081}:${REVERB_PORT:-8081}"
 
+  waha:
+    ports:
+      # WAHA dapat diakses dari jaringan; batasi akses lewat firewall dan API key.
+      - "0.0.0.0:${WAHA_PUBLIC_PORT:-${WAHA_PORT:-3000}}:3000"
+
 volumes:
   app_storage:
