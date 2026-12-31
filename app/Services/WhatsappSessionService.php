@@ -75,18 +75,18 @@ class WhatsappSessionService
             . route('webhooks.waha', ['session' => $sessionName], false);
 
         return $this->wahaClient->createSession($sessionName, [
+            'noweb' => [
+                'store' => [
+                    'enabled' => true,
+                    'fullSync' => false, // ubah ke true jika butuh sinkronisasi riwayat pesan lama juga
+                ],
+            ],
+            'ignore' => [
+                'groups' => false,
+                'status' => true,
+                'channels' => true,
+            ],
             'webhooks' => [
-                'noweb' => [
-                    'store' => [
-                        'enabled' => true,
-                        'fullSync' => false, // ubah ke true jika butuh sinkronisasi riwayat pesan lama juga
-                    ],
-                ],
-                'ignore' => [
-                    'groups' => false,
-                    'status' => true,
-                    'channels' => true,
-                ],
                 [
                     'url' => $webhookUrl,
                     'events' => [
