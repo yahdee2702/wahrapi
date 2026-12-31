@@ -21,7 +21,9 @@ class WhatsappSessionService
      *
      * @param  WahaClient  $wahaClient  Client HTTP untuk berkomunikasi dengan WAHA API.
      */
-    public function __construct(private WahaClient $wahaClient) {}
+    public function __construct(private WahaClient $wahaClient)
+    {
+    }
 
     /**
      * Membuat sesi WhatsApp baru di database dan mendaftarkannya ke WAHA.
@@ -33,7 +35,7 @@ class WhatsappSessionService
     public function createNewSesssion(User $user): ?WhatsappSession
     {
         $initials = $user->name ? Str::initials($user->name, true) : substr(uniqid(), -4);
-        $sessionName = $initials.'-'.uniqid();
+        $sessionName = $initials . '-' . uniqid();
         $secretHash = Str::random(64);
         $session = WhatsappSession::create([
             'user_id' => Auth::id(),
@@ -67,10 +69,21 @@ class WhatsappSessionService
     public function createWahaSession(string $sessionName, string $secretHash): Response
     {
         $webhookUrl = rtrim(config('waha.webhook_base'), '/')
-            .route('webhooks.waha', ['session' => $sessionName], false);
+            . route('webhooks.waha', ['session' => $sessionName], false);
 
         return $this->wahaClient->createSession($sessionName, [
             'webhooks' => [
+                'noweb' => [
+                    'store' => [
+                        'enabled' => true,
+                        'fullSync' => false, // ubah ke true jika butuh sinkronisasi riwayat pesan lama juga
+                    ],
+                ],
+                'ignore' => [
+                    'groups' => false,
+                    'status' => true,
+                    'channels' => true,
+                ],
                 [
                     'url' => $webhookUrl,
                     'events' => [
@@ -169,7 +182,7 @@ class WhatsappSessionService
         if ($currentStep == 1 && $nextStep == 2) {
             // Verifikasi step 1 - Cek jika sudah konek
 
-            if (! $session->connected_at || $session->waha_status != 'working') {
+            if (!$session->connected_at || $session->waha_status != 'working') {
                 $this->restartSessionFromStatus($session, $session->waha_status);
                 throw new \Exception('Tidak dapat melanjutkan ke step 2');
             }
@@ -181,7 +194,7 @@ class WhatsappSessionService
                 ->tracked()
                 ->exists();
 
-            if (! $tracked_chats) {
+            if (!$tracked_chats) {
                 throw new \Exception('Tidak dapat melanjutkan ke step 3');
             }
 
@@ -274,9 +287,9 @@ class WhatsappSessionService
     public function redirectRouteByStep(WhatsappSession $session, int $expectedStep): ?string
     {
         $currentStep = (int) $session->current_step;
-        $isConnected = $session->status === 'connected' && ! empty($session->connected_at);
+        $isConnected = $session->status === 'connected' && !empty($session->connected_at);
 
-        if (! $isConnected) {
+        if (!$isConnected) {
             return $expectedStep === 1 ? null : 'koneksi.step1';
         }
 
@@ -288,7 +301,7 @@ class WhatsappSessionService
             return null;
         }
 
-        return 'koneksi.step'.$currentStep;
+        return 'koneksi.step' . $currentStep;
     }
 
     /**
@@ -320,7 +333,7 @@ class WhatsappSessionService
             throw new \Exception('Gagal mengambil QR code dari WAHA');
         }
 
-        $mimeType = ! empty($wahaRes->header('Content-Type')) ? $wahaRes->header('Content-Type') : 'image/png';
+        $mimeType = !empty($wahaRes->header('Content-Type')) ? $wahaRes->header('Content-Type') : 'image/png';
         $data = base64_encode($wahaRes->body());
 
         return [
@@ -346,7 +359,7 @@ class WhatsappSessionService
             Cache::forget($cacheKey);
         }
 
-        if (! Cache::has($cacheKey)) {
+        if (!Cache::has($cacheKey)) {
             $wahaRes = $this->wahaClient->getChats($sessionName);
 
             if ($wahaRes->failed()) {
@@ -356,7 +369,7 @@ class WhatsappSessionService
             $datum = $wahaRes->json() ?? [];
 
             foreach ($datum as $data) {
-                if (! isset($data['id']['user'])) {
+                if (!isset($data['id']['user'])) {
                     continue;
                 }
 
