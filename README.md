@@ -33,14 +33,14 @@ Ide ini muncul karena M. Yahdi Ilhamfahmi kesusahan untuk mengatur chat WhatsApp
 
 WAhRapi membantu pengguna mengumpulkan dan menelusuri percakapan serta file dari chat WhatsApp yang dipilih. Fitur yang telah tersedia antara lain:
 
-- **Login dengan OTP WhatsApp** — kode sekali pakai dikirim lewat WAHA untuk masuk ke aplikasi.
-- **Koneksi WhatsApp bertahap** — hubungkan akun dengan QR, sinkronkan daftar chat, lalu pilih grup atau kontak yang ingin dilacak. Chat dapat dicari, difilter, dan diberi tingkat prioritas.
-- **Dashboard percakapan hanya-baca** — lihat daftar chat dan riwayat pesan yang tersimpan, serta panel media, dokumen, dan tautan. Aplikasi tidak menyediakan pengiriman atau balasan pesan.
-- **Penyimpanan pesan dan media otomatis** — pesan baru dari chat yang dilacak diproses melalui webhook. Pengunduhan media dapat diatur dari halaman pengaturan; file disimpan di storage lokal aplikasi.
-- **Manajer file** — telusuri lampiran dan tautan lintas chat, cari berdasarkan kata kunci, pratinjau atau unduh lampiran, dan unduh beberapa file sekaligus sebagai ZIP. Pencarian semantik tersedia jika layanan Ollama dan model embedding telah disiapkan.
-- **Deteksi dan pengelolaan tugas** — aplikasi dapat mendeteksi pesan yang mungkin berisi tugas. Hasil deteksi perlu dikonfirmasi pengguna sebelum masuk ke papan Kanban; tugas juga bisa dikelola secara manual.
-- **Pengaturan dan pengelolaan data** — atur unduhan media, deteksi tugas, notifikasi sesi terputus, serta masa retensi. Pengguna dapat menghapus data percakapan/tugas atau menghapus akun.
-- **Status koneksi waktu nyata** — perubahan status sesi WhatsApp dapat ditampilkan di aplikasi dan memberi notifikasi jika opsi terkait diaktifkan.
+- **Login dengan OTP WhatsApp** - kode sekali pakai dikirim lewat WAHA untuk masuk ke aplikasi.
+- **Koneksi WhatsApp bertahap** - hubungkan akun dengan QR, sinkronkan daftar chat, lalu pilih grup atau kontak yang ingin dilacak. Chat dapat dicari, difilter, dan diberi tingkat prioritas.
+- **Dashboard percakapan hanya-baca** - lihat daftar chat dan riwayat pesan yang tersimpan, serta panel media, dokumen, dan tautan. Aplikasi tidak menyediakan pengiriman atau balasan pesan.
+- **Penyimpanan pesan dan media otomatis** - pesan baru dari chat yang dilacak diproses melalui webhook. Pengunduhan media dapat diatur dari halaman pengaturan; file disimpan di storage lokal aplikasi.
+- **Manajer file** - telusuri lampiran dan tautan lintas chat, cari berdasarkan kata kunci, pratinjau atau unduh lampiran, dan unduh beberapa file sekaligus sebagai ZIP. Pencarian semantik tersedia jika layanan Ollama dan model embedding telah disiapkan.
+- **Deteksi dan pengelolaan tugas** - aplikasi dapat mendeteksi pesan yang mungkin berisi tugas. Hasil deteksi perlu dikonfirmasi pengguna sebelum masuk ke papan Kanban; tugas juga bisa dikelola secara manual.
+- **Pengaturan dan pengelolaan data** - atur unduhan media, deteksi tugas, notifikasi sesi terputus, serta masa retensi. Pengguna dapat menghapus data percakapan/tugas atau menghapus akun.
+- **Status koneksi waktu nyata** - perubahan status sesi WhatsApp dapat ditampilkan di aplikasi dan memberi notifikasi jika opsi terkait diaktifkan.
 
 ### Batasan penting
 
