@@ -26,6 +26,7 @@ class WahaWebhookController extends Controller
         Log::info('Webhook WAHA diterima', [
             'session_name' => $session->session_name,
             'event' => $request->input('event'),
+            'payload' => $request->input('payload'),
         ]);
 
         $event = $request->input('event');

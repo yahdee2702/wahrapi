@@ -48,8 +48,8 @@ class WahaMessageService
             ['chat_id' => $chat->id, 'whatsapp_id' => $whatsappId],
             [
                 'user_id' => $chat->user_id,
-                'sender_id' => (string) ($payload['participant'] ?? $payload['_data']['sender']['_serialized'] ?? $payload['from'] ?? ''),
-                'sender_name' => $payload['_data']['notifyName'] ?? null,
+                'sender_id' => (string) ($payload['participant'] ?? $payload['_data']['key']['participant'] ?? $payload['_data']['sender']['_serialized'] ?? $payload['from'] ?? ''),
+                'sender_name' => $payload['_data']['pushName'] ?? $payload['_data']['notifyName'] ?? null,
                 'body' => $payload['body'] ?? null,
                 'sent_at' => isset($payload['timestamp'])
                     ? Carbon::createFromTimestamp((int) $payload['timestamp'])
@@ -58,7 +58,7 @@ class WahaMessageService
         );
 
         if ($message->wasRecentlyCreated) {
-            $this->storeLinks($message, $payload);
+            $this->storeLinks($message);
 
             $user = $session->user;
             $this->storeAttachments($message, $payload, (bool) ($user?->auto_download_media ?? true));
@@ -76,17 +76,28 @@ class WahaMessageService
      */
     protected function resolveChat(WhatsappSession $session, array $payload): ?Chat
     {
-        $chatId = (string) ($payload['_data']['id']['remote'] ?? $payload['_data']['chat']['_serialized'] ?? $payload['from'] ?? $payload['_data']['from'] ?? '');
+        $chatIds = [
+            $payload['_data']['id']['remote'] ?? null,
+            $payload['_data']['chat']['_serialized'] ?? null,
+            $payload['_data']['key']['remoteJidAlt'] ?? null,
+            $payload['_data']['key']['remoteJid'] ?? null,
+            $payload['from'] ?? null,
+            $payload['_data']['from'] ?? null,
+        ];
 
-        if ($chatId === '') {
-            return null;
+        foreach ($chatIds as $chatId) {
+            if (! is_string($chatId) || $chatId === '') {
+                continue;
+            }
+
+            $chat = $session->chats()->where('whatsapp_id', $chatId)->first();
+
+            if ($chat) {
+                return $chat;
+            }
         }
 
-        $chat = $session->chats()
-            ->where('whatsapp_id', $chatId)
-            ->first();
-
-        return $chat;
+        return null;
     }
 
     /**
@@ -132,19 +143,22 @@ class WahaMessageService
     }
 
     /**
-     * Simpan url yang dideteksi WAHA sebagai Link
-     *
-     * @param  list<array<string, mixed>>  $payload  Payload WAHA.
+     * Ekstrak dan simpan semua URL HTTP(S) dari isi pesan.
      */
-    protected function storeLinks(Message $message, array $payload): void
+    protected function storeLinks(Message $message): void
     {
-        $links = $payload['_data']['links'] ?? [];
+        $body = $message->body ?? '';
 
-        foreach ($links as $link) {
-            $url = (string) ($link['link'] ?? '');
-            $isSuspicious = (bool) ($link['isSuspicious'] ?? false);
+        if (! is_string($body) || $body === '') {
+            return;
+        }
 
-            if ($url === '') {
+        preg_match_all("~https?://(?:(?!https?://)[^\\s<>\"'])+~i", $body, $matches);
+
+        foreach (array_unique($matches[0]) as $candidate) {
+            $url = rtrim($candidate, '.,!?;:)]}');
+
+            if (strlen($url) > 255 || filter_var($url, FILTER_VALIDATE_URL) === false) {
                 continue;
             }
 
@@ -152,7 +166,7 @@ class WahaMessageService
                 ['message_id' => $message->id, 'url' => $url],
                 [
                     'user_id' => $message->user_id,
-                    'is_suspicious' => $isSuspicious,
+                    'is_suspicious' => false,
                 ],
             );
         }
