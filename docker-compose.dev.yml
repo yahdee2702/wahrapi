@@ -49,3 +49,6 @@ services:
       - "127.0.0.1:${VITE_PORT:-5173}:${VITE_PORT:-5173}"
     volumes:
       - .:/var/www/html
+  waha:
+    ports:
+      - "127.0.0.1:${WAHA_PUBLIC_PORT:-${WAHA_PORT:-3000}}:3000"
