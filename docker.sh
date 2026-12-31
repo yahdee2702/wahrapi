@@ -66,6 +66,9 @@ init_env() {
     fill_if_empty REVERB_APP_KEY "$(openssl rand -hex 16)"
     fill_if_empty REVERB_APP_SECRET "$(openssl rand -hex 20)"
     fill_if_empty REVERB_APP_ID "${RANDOM}${RANDOM}"
+    fill_if_empty BROADCAST_CONNECTION reverb
+    fill_if_empty REVERB_PORT 8081
+    fill_if_empty REVERB_FORWARD_PORT 8081
 }
 
 preflight() {

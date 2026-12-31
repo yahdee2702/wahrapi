@@ -15,16 +15,17 @@ services:
       OLLAMA_URL: http://ollama:11434
       OLLAMA_MODEL: ${OLLAMA_MODEL:-paraphrase-multilingual}
       OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-60}
-      BROADCAST_CONNECTION: reverb
+      BROADCAST_CONNECTION: ${BROADCAST_CONNECTION:-reverb}
       REVERB_APP_ID: ${REVERB_APP_ID}
       REVERB_APP_KEY: ${REVERB_APP_KEY}
       REVERB_APP_SECRET: ${REVERB_APP_SECRET}
-      # Laravel -> Reverb (server-side, di dalam container yang sama)
+      # Laravel -> Reverb dalam container; REVERB_HOST/SCHEME di .env.docker
+      # dapat berisi alamat publik untuk browser, bukan untuk koneksi internal.
       REVERB_HOST: 127.0.0.1
-      REVERB_PORT: 8081
+      REVERB_PORT: ${REVERB_PORT:-8081}
       REVERB_SCHEME: http
       REVERB_SERVER_HOST: 0.0.0.0
-      REVERB_SERVER_PORT: 8081
+      REVERB_SERVER_PORT: ${REVERB_PORT:-8081}
     depends_on:
       mariadb:
         condition: service_healthy
@@ -74,7 +75,7 @@ services:
       WHATSAPP_DEFAULT_ENGINE: ${WAHA_ENGINE:-WEBJS}
       WAHA_RESTART_ALL_SESSIONS: "true"
     ports:
-      # Hanya bisa diakses dari mesin itu sendiri
+      # Dashboard/API WAHA hanya dapat diakses dari mesin itu sendiri.
       - "127.0.0.1:${WAHA_PORT:-3000}:3000"
     volumes:
       - waha_sessions:/app/.sessions
