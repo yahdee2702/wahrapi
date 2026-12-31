@@ -56,31 +56,6 @@ class WahaMessageServiceTest extends TestCase
         $this->assertSame(1, Message::where('chat_id', $chat->id)->count());
     }
 
-    public function test_menyimpan_pesan_dengan_payload_noweb(): void
-    {
-        $session = WhatsappSession::factory()->create();
-        $chat = Chat::factory()->tracked()->create([
-            'user_id' => $session->user_id,
-            'whatsapp_session_id' => $session->id,
-            'whatsapp_id' => '120363000000000000@g.us',
-        ]);
-        $payload = [
-            'event' => 'message',
-            'id' => 'true_120363000000000000@g.us_ABC123',
-            'from' => '120363000000000000@g.us',
-            'participant' => '628123456789@c.us',
-            'body' => 'Materi kuliah',
-            'timestamp' => now()->timestamp,
-            'hasMedia' => false,
-        ];
-
-        $result = app(WahaMessageService::class)->storeMessage($session, $payload);
-
-        $this->assertFalse($result['skipped']);
-        $this->assertSame($chat->id, $result['message']->chat_id);
-        $this->assertSame('628123456789@c.us', $result['message']->sender_id);
-    }
-
     public function test_menolak_pesan_dari_chat_yang_tidak_dilacak(): void
     {
         $session = WhatsappSession::factory()->create();

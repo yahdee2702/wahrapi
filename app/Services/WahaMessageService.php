@@ -48,7 +48,7 @@ class WahaMessageService
             ['chat_id' => $chat->id, 'whatsapp_id' => $whatsappId],
             [
                 'user_id' => $chat->user_id,
-                'sender_id' => (string) ($payload['participant'] ?? $payload['_data']['sender']['_serialized'] ?? $payload['from'] ?? ''),
+                'sender_id' => (string) ($payload['_data']['sender']['_serialized'] ?? $payload['from'] ?? ''),
                 'sender_name' => $payload['_data']['notifyName'] ?? null,
                 'body' => $payload['body'] ?? null,
                 'sent_at' => isset($payload['timestamp'])
@@ -76,7 +76,7 @@ class WahaMessageService
      */
     protected function resolveChat(WhatsappSession $session, array $payload): ?Chat
     {
-        $chatId = (string) ($payload['_data']['id']['remote'] ?? $payload['_data']['chat']['_serialized'] ?? $payload['from'] ?? $payload['_data']['from'] ?? '');
+        $chatId = (string) ($payload['_data']['id']['remote'] ?? $payload['_data']['chat']['_serialized'] ?? $payload['_data']['from'] ?? $payload['from'] ?? '');
 
         if ($chatId === '') {
             return null;
