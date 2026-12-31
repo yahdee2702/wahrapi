@@ -76,7 +76,7 @@ services:
       WAHA_RESTART_ALL_SESSIONS: "true"
     ports:
       # Dashboard/API WAHA hanya dapat diakses dari mesin itu sendiri.
-      - "127.0.0.1:${WAHA_PORT:-3000}:3000"
+      - "0.0.0.0:${WAHA_PORT:-3000}:3000"
     volumes:
       - waha_sessions:/app/.sessions
       - waha_media:/app/.media
